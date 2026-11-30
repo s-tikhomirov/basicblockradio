@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -61,6 +62,20 @@ URL_RE = re.compile(r"^https?://\S+$")
 
 def repo_root() -> Path:
     return Path(__file__).resolve().parent.parent
+
+
+def git_ignored_files(root: Path, subdir: str) -> set[Path]:
+    """Files under `subdir` that git ignores; empty when git is unavailable."""
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", subdir],
+            cwd=root,
+            capture_output=True,
+            check=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return set()
+    return {root / name for name in out.decode("utf-8").split("\0") if name}
 
 
 def load_yaml(path: Path) -> Any:
@@ -121,6 +136,7 @@ class Checker:
     def __init__(self, root: Path) -> None:
         self.root = root
         self.content = root / "content"
+        self.ignored = git_ignored_files(root, "content/episodes")
         self.errors: list[str] = []
         self.warnings: list[str] = []
 
@@ -295,10 +311,19 @@ class Checker:
                 continue
             if path.name.startswith("."):
                 continue
+            if not self.has_tracked_content(path):
+                # Local audio for an episode whose files live on another branch.
+                continue
             if FOLDER_RE.match(path.name) is None:
                 self.error(path, "episode folder name must be a number, optional letter")
                 continue
             self.check_episode_folder(path, people_slugs, org_slugs)
+
+    def has_tracked_content(self, folder: Path) -> bool:
+        return any(
+            p.is_file() and p not in self.ignored and not p.name.startswith(".")
+            for p in folder.rglob("*")
+        )
 
     def check_episode_folder(
         self,
@@ -315,7 +340,7 @@ class Checker:
         prefix = f"{folder.name}-"
         present: set[str] = set()
         for path in sorted(folder.iterdir()):
-            if path.name.startswith("."):
+            if path.name.startswith(".") or path in self.ignored:
                 continue
             if path.is_dir():
                 if path.name == "images":

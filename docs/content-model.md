@@ -197,6 +197,10 @@ Run from repo root: `python3 scripts/check_content.py`
 - `NNN-shownotes.md` required when `status: catalog`
 - `NNN-transcript.md` required when `status` is `transcript-reviewed` or later
 - Implication rules (e.g. readable implies transcript)
+- Files that git ignores (local audio and video) are skipped.
+  A folder that holds only ignored files is skipped as well:
+  a new episode lives on its own branch until publication,
+  and `master` may keep its local audio.
 
 Golden real packages (full YAML + show notes + `url`, `status: ready`):
 `content/episodes/220/`, `content/episodes/221/`.
