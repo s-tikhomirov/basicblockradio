@@ -15,7 +15,7 @@
 * [Александр Селезнев](https://t.me/msbenighted)
 * [Сергей Павлин](https://twitter.com/srg_pavlin)
 
-Официальные каналы ББ: [RSS](https://basicblockradio.libsyn.com/rss), [iTunes](https://itunes.apple.com/ru/podcast/id1289965366), [Яндекс.Музыка](https://music.yandex.ru/album/7638583), [YouTube](https://www.youtube.com/channel/UC95bSmaFa7R33GOyi6VfyGQ), [Google Podcasts](https://podcasts.google.com/?feed=aHR0cDovL2Jhc2ljYmxvY2tyYWRpby5saWJzeW4uY29tL3Jzcw), [Spotify](https://open.spotify.com/show/4flYcruRigqZVPYBZRtMHa), [Telegram](https://t.me/basicblockradio) (+ [чат](https://t.me/basicblockradio_chat)), [Twitter](https://twitter.com/basicblockradio).
+Официальные каналы ББ: [RSS](https://basicblockradio.libsyn.com/rss), [iTunes](https://itunes.apple.com/ru/podcast/id1289965366), [Яндекс.Музыка](https://music.yandex.ru/album/7638583), [YouTube](https://www.youtube.com/channel/UC95bSmaFa7R33GOyi6VfyGQ), [YouTube Music](https://music.youtube.com/playlist?list=PLU_YQeud2Sg4aasRHsI11tTyq4nF8Tk4X), [Spotify](https://open.spotify.com/show/4flYcruRigqZVPYBZRtMHa), [Telegram](https://t.me/basicblockradio) (+ [чат](https://t.me/basicblockradio_chat)), [Twitter](https://twitter.com/basicblockradio).
 
 [Поддержите подкаст](https://basicblockradio.com/donate/)!
 

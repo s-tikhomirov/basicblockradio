@@ -72,10 +72,6 @@
   `https://www.basicblockradio.com/` presents a certificate for `*.github.io`.
   Give `www` a certificate that matches that name.
   `http://www.basicblockradio.com/` redirects to `https://basicblockradio.com/`.
-- Google Podcasts link.
-  Google closed the service in 2024, and the link redirects to a YouTube Music page.
-  Remove it from `site/zola/templates/base.html`, `content/pages/about.md`,
-  and the sidebar list in `docs/website.md`.
 - Images on `/for-sponsors/`.
   `content/pages/for-sponsors.md` loads five images from `lh*.googleusercontent.com`
   (pasted from a Google Doc).
@@ -94,6 +90,10 @@
 ## In Progress
 
 ## Done
+
+- YouTube Music replaces Google Podcasts (closed in 2024)
+  in the sidebar and on the about page.
+  The link is the channel playlist "Базовый Блок – аудиовыпуски", marked as a podcast.
 
 - RSS: podcast RSS feed generated from repo content
   (`/rss.xml` in the Zola build; metadata + enclosure URLs).

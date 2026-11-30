@@ -163,7 +163,7 @@ Sidebar (every page)
   (not episode-specific):
 
   - Apple Podcasts → `https://podcasts.apple.com/ru/podcast/id1289965366`
-  - Google Podcasts → `https://podcasts.google.com/?feed=aHR0cDovL2Jhc2ljYmxvY2tyYWRpby5saWJzeW4uY29tL3Jzcw`
+  - YouTube Music → `https://music.youtube.com/playlist?list=PLU_YQeud2Sg4aasRHsI11tTyq4nF8Tk4X`
   - Spotify → `https://open.spotify.com/show/4flYcruRigqZVPYBZRtMHa`
   - Яндекс Музыка → `https://music.yandex.ru/album/7638583`
   - YouTube → `https://www.youtube.com/channel/UC95bSmaFa7R33GOyi6VfyGQ`

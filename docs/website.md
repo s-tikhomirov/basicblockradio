@@ -219,7 +219,7 @@ Moving that DNS host is listed in `_tasks/tasks.md`.
 The site keeps its current fonts and colors (`site/shared/site.css`).
 
 Listening stays on the Libsyn RSS.
-The sidebar links Apple Podcasts, Google Podcasts, Spotify,
+The sidebar links Apple Podcasts, YouTube Music, Spotify,
 Яндекс Музыка, YouTube, and that RSS.
 The build also writes `/rss.xml`.
 
