@@ -112,6 +112,8 @@ url: https://basicblockradio.com/e221/   # canonical episode webpage
 
 `url` is the canonical episode webpage in episode YAML (see `docs/website.md`).
 Optional `youtube_url` holds the episode's YouTube watch URL.
+Optional `libsyn_item_id` (the Libsyn player) and `audio_url` with `audio_bytes` (the site RSS enclosure)
+come from the Libsyn RSS item.
 `publication_date` is the release day from the Libsyn RSS `pubDate`,
 stored as `YYYY-MM-DD` in UTC.
 151b, 188b, and 193b have no RSS item.

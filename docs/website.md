@@ -322,8 +322,9 @@ Implementation notes for future agents
 
 - Build entrypoint: `site/zola/adapt.py --out <dir>`;
   preview with `python3 -m http.server --directory <dir>`.
-- The adapter hardcodes feed-derived maps (`_LIBYSN_IDS`, `_AUDIO`);
-  refresh them from the Libsyn RSS if episodes are added.
+- `libsyn_item_id`, `audio_url`, and `audio_bytes` in episode YAML
+  drive the Libsyn player and the RSS enclosure;
+  a new episode takes them from the Libsyn RSS (`libsyn:item-id`, enclosure url and length).
 - `publication_date` lives in episode YAML.
   The home list and the episode page show that day as `YYYY-MM-DD`.
 - `youtube_url` in episode YAML is the home for video links;

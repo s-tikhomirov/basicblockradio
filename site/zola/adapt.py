@@ -20,7 +20,6 @@ PAGE_SIZE = 8
 PUBLIC_STATUSES = frozenset({"ready", "catalog"})
 FOLDER_RE = re.compile(r"^(\d{3,})([a-z])?$")
 
-# Player embeds. Libsyn item IDs mined from the Libsyn RSS feed (libsyn:item-id).
 def _libsyn_embed(episode_id: int) -> str:
     return (
         f"https://html5-player.libsyn.com/embed/episode/id/{episode_id}/"
@@ -29,18 +28,6 @@ def _libsyn_embed(episode_id: int) -> str:
     )
 
 
-# Libsyn item IDs mined from the Libsyn RSS feed (libsyn:item-id).
-# YouTube IDs are hand-verified only for 221, 220, 219, 200; RSS descriptions
-# carry several ambiguous video links, so no YouTube embeds are guessed.
-_LIBYSN_IDS = {
-    200: 36904775, 201: 37201175, 202: 37293375, 203: 37360490,
-    204: 37439240, 205: 37531235, 206: 37881405, 207: 38130610,
-    208: 38254855, 209: 38650500, 210: 38975905, 211: 39037865,
-    212: 39252045, 213: 39442365, 214: 39666875, 215: 39732875,
-    216: 39992260, 217: 40106790, 218: 40868785, 219: 41034615,
-    220: 41440480, 221: 41620665, 222: 41956790, 223: 42315795,
-    224: 43464899,
-}
 def youtube_embed(watch_url: Any) -> str:
     if not isinstance(watch_url, str) or not watch_url:
         return ""
@@ -408,13 +395,9 @@ def project(root: Path, build: Path) -> tuple[list[dict[str, Any]], list[tuple[P
                 image_copies.append((img, f"{public_slug}/images/{img.name}"))
 
         item_id = meta.get("libsyn_item_id")
-        if not isinstance(item_id, int):
-            item_id = _LIBYSN_IDS.get(number)
         libsyn = _libsyn_embed(item_id) if isinstance(item_id, int) else ""
         audio_url = meta.get("audio_url") if isinstance(meta.get("audio_url"), str) else ""
         audio_bytes = meta.get("audio_bytes") if isinstance(meta.get("audio_bytes"), int) else 0
-        if not audio_url and number in _AUDIO:
-            audio_url, audio_bytes = _AUDIO[number]
         ep_date = display_date(meta)
         ep_excerpt = excerpt(shownotes_html)
         frontmatter: dict[str, Any] = {
@@ -560,35 +543,6 @@ def project(root: Path, build: Path) -> tuple[list[dict[str, Any]], list[tuple[P
 
 
 SITE_URL = "https://basicblockradio.com"
-
-# Audio enclosures mined from the Libsyn RSS feed (enclosure url + HEAD length).
-_AUDIO: dict[int, tuple[str, int]] = {
-    200: ("https://traffic.libsyn.com/secure/basicblockradio/BB_200.mp3?dest-id=573859", 84790009),
-    201: ("https://traffic.libsyn.com/secure/basicblockradio/BB_201.mp3?dest-id=573859", 117358710),
-    202: ("https://traffic.libsyn.com/secure/basicblockradio/BB_202.mp3?dest-id=573859", 45901960),
-    203: ("https://traffic.libsyn.com/secure/basicblockradio/BB_203.mp3?dest-id=573859", 45431348),
-    204: ("https://traffic.libsyn.com/secure/basicblockradio/BB_204.mp3?dest-id=573859", 51075939),
-    205: ("https://traffic.libsyn.com/secure/basicblockradio/BB_205.mp3?dest-id=573859", 55349365),
-    206: ("https://traffic.libsyn.com/secure/basicblockradio/BB_206.mp3?dest-id=573859", 44569448),
-    207: ("https://traffic.libsyn.com/secure/basicblockradio/BB_207.mp3?dest-id=573859", 40848136),
-    208: ("https://traffic.libsyn.com/secure/basicblockradio/BB_208.mp3?dest-id=573859", 35917356),
-    209: ("https://traffic.libsyn.com/secure/basicblockradio/BB_209.mp3?dest-id=573859", 56828201),
-    210: ("https://traffic.libsyn.com/secure/basicblockradio/basicblockradio-ep210_2025-11-07.mp3?dest-id=573859", 153063522),
-    211: ("https://traffic.libsyn.com/secure/basicblockradio/Basicblocradio-ep-211-2025-11-14.mp3?dest-id=573859", 87451835),
-    212: ("https://traffic.libsyn.com/secure/basicblockradio/Basicblockradio-Ep-212-25-12-3.mp3?dest-id=573859", 100687417),
-    213: ("https://traffic.libsyn.com/secure/basicblockradio/-213___XLN_______.mp3?dest-id=573859", 108979649),
-    214: ("https://traffic.libsyn.com/secure/basicblockradio/-214___Messari-2026.__1.___TradFi_ft.__.mp3?dest-id=573859", 108117298),
-    215: ("https://traffic.libsyn.com/secure/basicblockradio/-215.mp3?dest-id=573859", 142569802),
-    216: ("https://traffic.libsyn.com/secure/basicblockradio/-216______Savant.chat__-__Web3.mp3?dest-id=573859", 86471835),
-    217: ("https://traffic.libsyn.com/secure/basicblockradio/-217__Messari-2026.__3._DeAI__DePIN_ft.__.mp3?dest-id=573859", 104769125),
-    218: ("https://traffic.libsyn.com/secure/basicblockradio/_218___________.mp3?dest-id=573859", 102267818),
-    219: ("https://traffic.libsyn.com/secure/basicblockradio/-219_____Lido_Ethereum__DeFi___.mp3?dest-id=573859", 82066798),
-    220: ("https://traffic.libsyn.com/secure/basicblockradio/BB-220_-_.__1___.mp3?dest-id=573859", 98872987),
-    221: ("https://traffic.libsyn.com/secure/basicblockradio/-221.mp3?dest-id=573859", 92958179),
-    222: ("https://traffic.libsyn.com/secure/basicblockradio/-222___Resolv_______.mp3?dest-id=573859", 93829527),
-    223: ("https://traffic.libsyn.com/secure/basicblockradio/-223__DWeb_Camp.____.mp3?dest-id=573859", 102583948),
-    224: ("https://traffic.libsyn.com/secure/basicblockradio/-224___bitcoin___.mp3?dest-id=573859", 70847054),
-}
 
 
 def excerpt(html: str, limit: int = 300) -> str:
