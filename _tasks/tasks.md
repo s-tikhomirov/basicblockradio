@@ -10,16 +10,26 @@
 - Privacy-preserving metrics (only if ever needed):
   server log aggregates or a self-hosted, cookieless counter.
   Default remains no metrics (see `docs/website.md`).
-- Self-hosted audio: store MP3s on own object storage / CDN
-  and point RSS enclosures there.
+- Move off Libsyn to a self-hosted feed.
+  The MP3 archive since 2017 (about 20–25 GB) moves to object storage under our account,
+  for example Cloudflare R2 (under a dollar a month at this size, free downloads)
+  or Hetzner Object Storage.
+  `/rss.xml` becomes the main podcast feed, with enclosures pointing there.
+  Each item keeps its Libsyn `guid`, so podcast apps treat old episodes as already known.
+  The Libsyn feed redirects permanently to the new address,
+  and directories (Apple Podcasts, Spotify, Yandex Music) follow the redirect
+  or get the new address by hand.
+  Download statistics come from an OP3 prefix on the enclosure URLs.
+  Ask Libsyn how the feed redirect is set up
+  and how long the account must stay paid to keep it.
 - Episode artwork automation:
   scripts or agent skills to speed cover generation from template + guest photo + title.
   Keep out of `site/` static HTML build.
 - Topics: curated topic vocabulary and episode filters after v1.
 - Related episodes (`related_episodes` or derived "also appeared in"):
   postpone past v1.
-- Website track as separate projects if ever:
-  internal CMS, finance or sponsor accounting, manager control plane.
+- Guest pipeline, sponsors, finance, and publication control
+  are tracked in the private `basicblockradio-management` repository.
 - Dogfood decentralized tech for the podcast:
   static site on IPFS with a domain gateway;
   mirror audio or archive blobs on decentralized storage
@@ -43,9 +53,11 @@
   After the files are copied, the WordPress host can be turned off.
 - DNS hosting.
   The domain is published by Yandex DNS (`dns1.yandex.net`, `dns2.yandex.net`).
-  Move it to another DNS host.
+  Move it to Namecheap BasicDNS, the free DNS of the registrar,
+  so the domain depends on one provider.
   The new host publishes the records that answer today,
   and the nameservers change after those records answer.
+  The mail records (`MX`, SPF, DKIM) move only if someone uses `@basicblockradio.com` mail.
   - apex `A`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
   - `www` `CNAME` to `s-tikhomirov.github.io`
   - GitHub Pages verification `TXT` at `_github-pages-challenge-s-tikhomirov`
@@ -60,6 +72,14 @@
   `https://www.basicblockradio.com/` presents a certificate for `*.github.io`.
   Give `www` a certificate that matches that name.
   `http://www.basicblockradio.com/` redirects to `https://basicblockradio.com/`.
+- Google Podcasts link.
+  Google closed the service in 2024, and the link redirects to a YouTube Music page.
+  Remove it from `site/zola/templates/base.html`, `content/pages/about.md`,
+  and the sidebar list in `docs/website.md`.
+- Images on `/for-sponsors/`.
+  `content/pages/for-sponsors.md` loads five images from `lh*.googleusercontent.com`
+  (pasted from a Google Doc).
+  Copy them into the repository and link the copies.
 - Catalog credit review for episode 193b.
   In `content/people/historical-review.csv` the guests and hosts status cells are empty.
   `OK` in a status cell means that side is reviewed.
