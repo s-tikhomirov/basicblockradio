@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -16,9 +17,20 @@ from typing import Any
 import markdown
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from check_content import Checker  # noqa: E402
+from content_io import (  # noqa: E402
+    FOLDER_RE,
+    PUBLIC_STATUSES,
+    load_person,
+    load_yaml,
+    read_frontmatter,
+    repo_root,
+    shownotes_link,
+    youtube_video_id,
+)
+
 PAGE_SIZE = 8
-PUBLIC_STATUSES = frozenset({"ready", "catalog"})
-FOLDER_RE = re.compile(r"^(\d{3,})([a-z])?$")
 
 def _libsyn_embed(episode_id: int) -> str:
     return (
@@ -31,14 +43,10 @@ def _libsyn_embed(episode_id: int) -> str:
 def youtube_embed(watch_url: Any) -> str:
     if not isinstance(watch_url, str) or not watch_url:
         return ""
-    m = re.search(r"[?&]v=([\w-]{6,})", watch_url)
-    if not m:
-        m = re.search(r"youtu\.be/([\w-]{6,})", watch_url)
-    if not m:
-        m = re.search(r"/embed/([\w-]{6,})", watch_url)
-    if not m:
-        return ""
-    return f"https://www.youtube-nocookie.com/embed/{m.group(1)}"
+    video_id = youtube_video_id(watch_url)
+    if video_id is None:
+        raise SystemExit(f"youtube_url has no video ID: {watch_url}")
+    return f"https://www.youtube-nocookie.com/embed/{video_id}"
 
 STATIC_PAGES: tuple[tuple[str, str], ...] = (
     ("about", "about.md"),
@@ -58,22 +66,11 @@ def site_root() -> Path:
     return stack_dir().parent
 
 
-def repo_root() -> Path:
-    return stack_dir().parents[1]
-
-
-def split_frontmatter(text: str) -> tuple[dict[str, Any], str]:
-    if not text.startswith("---"):
-        return {}, text
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        return {}, text
-    raw = text[4:end]
-    body = text[end + 5 :]
-    data = yaml.safe_load(raw) or {}
-    if not isinstance(data, dict):
-        data = {}
-    return data, body
+def heading_title(path: Path, text: str) -> str:
+    for line in text.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip()
+    raise SystemExit(f"{path}: missing '# ' heading")
 
 
 def md_to_html(text: str) -> str:
@@ -82,14 +79,6 @@ def md_to_html(text: str) -> str:
         extensions=["extra", "sane_lists"],
         output_format="html",
     )
-
-
-def load_yaml(path: Path) -> dict[str, Any]:
-    with path.open(encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-    if not isinstance(data, dict):
-        raise ValueError(f"{path}: expected mapping")
-    return data
 
 
 def format_date(value: Any) -> str | None:
@@ -104,19 +93,6 @@ def display_date(meta: dict[str, Any]) -> str | None:
     return format_date(meta.get("publication_date"))
 
 
-def load_person_meta(content: Path, slug: str) -> dict[str, Any]:
-    path = content / "people" / f"{slug}.md"
-    data, _body = split_frontmatter(path.read_text(encoding="utf-8"))
-    name = str(data.get("name") or slug)
-    links_raw = data.get("links") or {}
-    links: dict[str, str] = {}
-    if isinstance(links_raw, dict):
-        for key, url in links_raw.items():
-            if isinstance(url, str) and url:
-                links[str(key)] = url
-    return {"slug": slug, "name": name, "links": links}
-
-
 def dump_frontmatter(data: dict[str, Any]) -> str:
     return yaml.safe_dump(
         data,
@@ -124,21 +100,6 @@ def dump_frontmatter(data: dict[str, Any]) -> str:
         default_flow_style=False,
         sort_keys=False,
     ).rstrip() + "\n"
-
-
-_SHOWNOTES_SECTION = re.compile(
-    r"^## Shownotes line[ \t]*\n(.*?)(?=^## |\Z)",
-    re.M | re.S,
-)
-_MD_LINK = re.compile(r"\[[^\]]*\]\((https?://[^)\s]+)\)")
-
-
-def shownotes_link(body: str) -> str | None:
-    match = _SHOWNOTES_SECTION.search(body)
-    if not match:
-        return None
-    link = _MD_LINK.search(match.group(1))
-    return link.group(1) if link else None
 
 
 def active_sponsor_logos(content: Path, latest: int) -> tuple[list[dict[str, str]], list[tuple[Path, str]]]:
@@ -151,7 +112,7 @@ def active_sponsor_logos(content: Path, latest: int) -> tuple[list[dict[str, str
     for path in sorted(sp_dir.glob("*.md")):
         if path.name == "sponsorship-template.md":
             continue
-        data, body = split_frontmatter(path.read_text(encoding="utf-8"))
+        data, body = read_frontmatter(path)
         org = data.get("organization")
         first = data.get("first_episode")
         last = data.get("last_episode")
@@ -168,11 +129,7 @@ def active_sponsor_logos(content: Path, latest: int) -> tuple[list[dict[str, str
         url = shownotes_link(body)
         if url is None:
             raise SystemExit(f"{path}: Shownotes line needs one markdown link")
-        org_path = content / "organizations" / f"{org}.yml"
-        org_data = load_yaml(org_path) if org_path.is_file() else {}
-        name = org_data.get("name") if isinstance(org_data, dict) else None
-        if not isinstance(name, str) or not name.strip():
-            name = org
+        name = load_yaml(content / "organizations" / f"{org}.yml")["name"]
         public_logo = f"sponsors/{src.name}"
         sponsors.append({"name": name, "url": url, "logo": public_logo})
         copies.append((src, public_logo))
@@ -190,11 +147,7 @@ def project_articles(
     if not index_path.is_file():
         return copies
     text = index_path.read_text(encoding="utf-8").strip()
-    title = "Статьи"
-    for line in text.splitlines():
-        if line.startswith("# "):
-            title = line[2:].strip()
-            break
+    title = heading_title(index_path, text)
     html_name = "articles.html"
     (data_pages / html_name).write_text(md_to_html(text), encoding="utf-8")
     write_md(
@@ -208,13 +161,9 @@ def project_articles(
     for folder in sorted(path for path in root.iterdir() if path.is_dir()):
         article = folder / "article.md"
         if not article.is_file():
-            continue
+            raise SystemExit(f"{folder}: missing article.md")
         body = article.read_text(encoding="utf-8").strip()
-        article_title = folder.name
-        for line in body.splitlines():
-            if line.startswith("# "):
-                article_title = line[2:].strip()
-                break
+        article_title = heading_title(article, body)
         html_name = f"article-{folder.name}.html"
         (data_pages / html_name).write_text(md_to_html(body), encoding="utf-8")
         write_md(
@@ -309,7 +258,7 @@ def project(root: Path, build: Path) -> tuple[list[dict[str, Any]], list[tuple[P
             if not isinstance(person_slug, str):
                 continue
             if person_slug not in people:
-                people[person_slug] = load_person_meta(content, person_slug)
+                people[person_slug] = load_person(content / "people" / f"{person_slug}.md")
                 people[person_slug]["episodes"] = []
                 people[person_slug]["is_guest"] = False
                 people[person_slug]["guest_episodes"] = []
@@ -379,9 +328,7 @@ def project(root: Path, build: Path) -> tuple[list[dict[str, Any]], list[tuple[P
 
         readable_path = folder / f"{folder.name}-readable.md"
         if readable_path.is_file():
-            _fm, readable_body = split_frontmatter(
-                readable_path.read_text(encoding="utf-8")
-            )
+            _fm, readable_body = read_frontmatter(readable_path)
             (data_episodes / f"{public_slug}-readable.html").write_text(
                 md_to_html(readable_body.strip()),
                 encoding="utf-8",
@@ -507,11 +454,7 @@ def project(root: Path, build: Path) -> tuple[list[dict[str, Any]], list[tuple[P
     page_copies: list[tuple[Path, str]] = []
     for page_dir, filename in STATIC_PAGES:
         text = (pages_dir / filename).read_text(encoding="utf-8").strip()
-        title = filename
-        for line in text.splitlines():
-            if line.startswith("# "):
-                title = line[2:].strip()
-                break
+        title = heading_title(pages_dir / filename, text)
         html_name = f"{page_dir}.html"
         (data_pages / html_name).write_text(md_to_html(text), encoding="utf-8")
         write_md(
@@ -794,6 +737,8 @@ def main() -> int:
     build = args.build.resolve() if args.build else zola / ".build"
     out = args.out.resolve() if args.out else zola / "public"
 
+    if Checker(root).run() != 0:
+        raise SystemExit("content check failed (scripts/check_content.py); site not built")
     episodes, logo_copies = project(root, build)
     run_zola(build, out, episodes, logo_copies)
     print(f"Built → {out}")

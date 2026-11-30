@@ -10,6 +10,15 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
+from content_io import load_people, load_person, load_yaml, repo_root  # noqa: E402
+from transcript_io import (  # noqa: E402
+    format_timestamp,
+    split_frontmatter,
+    timestamp_to_seconds,
+    word_count,
+)
+
 
 STAMP_RE = re.compile(r"^(\((?:(\d{2}):(\d{2}):(\d{2}))?\))\s+(.*)$")
 LATIN_CODE_RE = re.compile(r"^[A-Za-z]{1,4}$")
@@ -125,36 +134,13 @@ class Plan:
     flags: list[str]
 
 
-def find_repo_root() -> Path:
-    starts = [Path.cwd(), Path(__file__).resolve().parent]
-    for start in starts:
-        for path in [start, *start.parents]:
-            if (path / "content" / "episodes").is_dir():
-                return path
-    return Path.cwd()
-
-
-def timestamp_to_seconds(h: int, m: int, s: int) -> int:
-    return h * 3600 + m * 60 + s
-
-
-def format_timestamp(seconds: int) -> str:
-    if seconds < 0:
-        seconds = 0
-    hours, rem = divmod(seconds, 3600)
-    minutes, secs = divmod(rem, 60)
-    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
-
-
 def round_seconds(value: float) -> int:
-    if value < 0:
-        return 0
     return int(value + 0.5)
 
 
-def word_count(text: str) -> int:
-    n = len(text.split())
-    return n if n > 0 else 1
+def word_weight(text: str) -> int:
+    """Share of a block in time interpolation; a block without words still takes one unit."""
+    return max(1, word_count(text))
 
 
 def first_latin_letter(word: str) -> str:
@@ -219,35 +205,23 @@ def episode_roster_names(transcript_path: Path) -> list[str]:
     yml_path = episode_dir / f"{episode_dir.name}-episode.yml"
     if not yml_path.is_file():
         return []
-    text = yml_path.read_text(encoding="utf-8")
-    slugs = re.findall(r"^\s*-\s*slug:\s*(\S+)\s*$", text, re.M)
-    people = find_repo_root() / "content" / "people"
+    meta = load_yaml(yml_path)
+    people = repo_root() / "content" / "people"
     names: list[str] = []
-    for slug in slugs:
-        person = people / f"{slug}.md"
-        if not person.is_file():
-            continue
-        person_text = person.read_text(encoding="utf-8")
-        match = re.search(r"^name:\s*(.+)$", person_text, re.M)
-        if not match:
-            continue
-        name = match.group(1).strip()
-        if name and name not in names:
-            names.append(name)
+    for role in ("hosts", "guests"):
+        for entry in meta.get(role) or []:
+            name = load_person(people / f"{entry['slug']}.md")["name"]
+            if name not in names:
+                names.append(name)
     return names
 
 
 def people_latin_forms(full_name: str) -> list[str]:
-    people = find_repo_root() / "content" / "people"
-    if not people.is_dir():
-        return []
     forms: list[str] = []
-    for path in sorted(people.glob("*.md")):
-        text = path.read_text(encoding="utf-8")
-        match = re.search(r"^name:\s*(.+)$", text, re.M)
-        if not match or match.group(1).strip() != full_name:
+    for slug, person in load_people(repo_root() / "content").items():
+        if person["name"] != full_name:
             continue
-        parts = [part for part in path.stem.split("-") if part]
+        parts = [part for part in slug.split("-") if part]
         if not parts:
             continue
         forms.append(" ".join(parts))
@@ -357,16 +331,6 @@ def split_speaker(remainder: str, aliases: list[str]) -> tuple[str, str]:
     )
 
 
-def split_frontmatter(lines: list[str]) -> int:
-    """Return the 0-based index where the body starts, or 0 if no frontmatter."""
-    if not lines or lines[0].strip() != "---":
-        return 0
-    for i in range(1, len(lines)):
-        if lines[i].strip() == "---":
-            return i + 1
-    raise ValueError("Unclosed YAML frontmatter")
-
-
 def parse_stamp(raw: str) -> tuple[str, int | None, str]:
     match = STAMP_RE.match(raw)
     if not match:
@@ -385,7 +349,8 @@ def parse_stamp(raw: str) -> tuple[str, int | None, str]:
 
 def parse_transcript(path: Path) -> tuple[list[str], list[Block]]:
     lines = path.read_text(encoding="utf-8").splitlines()
-    body_start = split_frontmatter(lines)
+    _frontmatter, body = split_frontmatter(lines)
+    body_start = len(lines) - len(body)
     pending: list[tuple[int, str, str, int | None, str]] = []
     for idx in range(body_start, len(lines)):
         raw = lines[idx]
@@ -508,7 +473,7 @@ def span_rate(blocks: list[Block], left: int, right: int) -> float | None:
     span = t1 - t0
     if span <= 0:
         return None
-    total = sum(word_count(blocks[i].text) for i in range(left, right))
+    total = sum(word_weight(blocks[i].text) for i in range(left, right))
     if total <= 0:
         return None
     return span / total
@@ -526,24 +491,24 @@ def interpolate_times(blocks: list[Block]) -> tuple[dict[int, int], list[str]]:
     first_anchor = anchors[0]
     if first_anchor > 0:
         t_end = blocks[first_anchor].seconds or 0
-        total = sum(word_count(blocks[i].text) for i in range(0, first_anchor))
+        total = sum(word_weight(blocks[i].text) for i in range(0, first_anchor))
         cum = 0
         for i in range(0, first_anchor):
             proposed[i] = t_end * (cum / total) if total else 0.0
-            cum += word_count(blocks[i].text)
+            cum += word_weight(blocks[i].text)
 
     for left, right in zip(anchors, anchors[1:]):
         t0 = blocks[left].seconds or 0
         t1 = blocks[right].seconds or 0
         span = t1 - t0
         occupiers = range(left, right)
-        total = sum(word_count(blocks[i].text) for i in occupiers)
+        total = sum(word_weight(blocks[i].text) for i in occupiers)
         cum = 0
         for i in occupiers:
             if need[i]:
                 frac = (cum / total) if total else 0.0
                 proposed[i] = t0 + span * frac
-            cum += word_count(blocks[i].text)
+            cum += word_weight(blocks[i].text)
 
     last_anchor = anchors[-1]
     if last_anchor < len(blocks) - 1:
@@ -560,7 +525,7 @@ def interpolate_times(blocks: list[Block]) -> tuple[dict[int, int], list[str]]:
         for i in range(last_anchor, len(blocks)):
             if need[i]:
                 proposed[i] = t_last + rate * cum
-            cum += word_count(blocks[i].text)
+            cum += word_weight(blocks[i].text)
 
     snapped: dict[int, int] = {}
     prev_sec: int | None = None
@@ -690,7 +655,7 @@ def resolve_path(args: argparse.Namespace) -> Path:
     if args.episode is None:
         raise SystemExit("Provide --episode NNN or --path PATH")
     nnn = str(int(args.episode))
-    return find_repo_root() / "content" / "episodes" / nnn / f"{nnn}-transcript.md"
+    return repo_root() / "content" / "episodes" / nnn / f"{nnn}-transcript.md"
 
 
 def main(argv: list[str] | None = None) -> int:

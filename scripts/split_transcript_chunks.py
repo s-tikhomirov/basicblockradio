@@ -17,6 +17,7 @@ from transcript_io import (
     TranscriptDocument,
     format_timestamp,
     load_document,
+    span_seconds,
     write_chunk_body,
 )
 
@@ -32,12 +33,6 @@ class ChunkPlan:
     last_timestamp: str
     block_count: int
     span_seconds: int
-
-
-def chunk_span_seconds(blocks: list[Block]) -> int:
-    if not blocks:
-        return 0
-    return blocks[-1].seconds - blocks[0].seconds
 
 
 def find_speaker_split_index(blocks: list[Block], min_blocks: int = 5) -> int | None:
@@ -70,8 +65,8 @@ def plan_chunks(
         while end < len(blocks):
             candidate = blocks[start : end + 1]
             count = len(candidate)
-            span = chunk_span_seconds(candidate)
-            over_blocks = count >= max_blocks
+            span = span_seconds(candidate)
+            over_blocks = count > max_blocks
             over_span = (
                 max_span_seconds is not None
                 and count > 1
@@ -92,7 +87,8 @@ def plan_chunks(
             slice_blocks = blocks[start:end]
             cut_end = end - 1
             if len(slice_blocks) >= min_chunk_blocks:
-                split_at = find_speaker_split_index(slice_blocks, min_chunk_blocks)
+                # Include the next block so the chunk may end on its last block at a speaker change.
+                split_at = find_speaker_split_index(blocks[start : end + 1], min_chunk_blocks)
                 if split_at is not None:
                     cut_end = start + split_at
 
@@ -107,7 +103,7 @@ def plan_chunks(
                 first_timestamp=format_timestamp(chunk_blocks[0].seconds),
                 last_timestamp=format_timestamp(chunk_blocks[-1].seconds),
                 block_count=len(chunk_blocks),
-                span_seconds=chunk_span_seconds(chunk_blocks),
+                span_seconds=span_seconds(chunk_blocks),
             )
         )
         start = cut_end + 1

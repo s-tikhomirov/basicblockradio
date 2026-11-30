@@ -5,9 +5,12 @@ Product contract: `docs/website.md`.
 
 ## Layout
 
-- `zola/adapt.py` — build entrypoint: projects `content/` into gitignored
+- `zola/adapt.py` — build entrypoint: runs `scripts/check_content.py` checks
+  and stops on any error, projects `content/` into gitignored
   staging (`zola/.build/`), runs the pinned Zola binary, writes feed,
-  sitemap, and robots files alongside the output
+  sitemap, and robots files alongside the output.
+  It also stops on a page or article without a `# ` heading
+  and on an article folder without `article.md`.
 - `zola/templates/` — Tera templates
 - `zola/config.toml` — Zola config (`base_url` stays `/`
   so `file://` preview keeps working)

@@ -31,9 +31,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Literal
 
-import yaml
-
-from transcript_io import BLOCK_RE
+from content_io import load_people, load_yaml, repo_root
+from transcript_io import BLOCK_RE, format_timestamp, parse_timestamp_from_match, word_count
 
 PREFERRED_HOST_SLUGS = (
     "alexander-seleznev",
@@ -43,9 +42,6 @@ PREFERRED_HOST_SLUGS = (
 
 HostKind = Literal["questions", "asides", "show-frame"]
 MIN_QUESTION_WORDS = 8
-WORD_RE = re.compile(
-    r"[A-Za-zА-Яа-яЁё0-9]+(?:['’-][A-Za-zА-Яа-яЁё0-9]+)?"
-)
 
 CYRILLIC_TRANSLIT = {
     "а": "a",
@@ -194,39 +190,10 @@ class EpisodeCounts:
     answers: int = 0
 
 
-def repo_root() -> Path:
-    return Path(__file__).resolve().parent.parent
-
-
-def load_yaml(path: Path) -> Any:
-    with path.open(encoding="utf-8") as f:
-        return yaml.safe_load(f)
-
-
-def split_frontmatter(text: str) -> dict[str, Any]:
-    if not text.startswith("---\n"):
-        return {}
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        return {}
-    data = yaml.safe_load(text[4:end]) or {}
-    return data if isinstance(data, dict) else {}
-
-
-def load_people(people_dir: Path) -> tuple[dict[str, str], dict[str, str]]:
+def people_names(root: Path) -> tuple[dict[str, str], dict[str, str]]:
     """Return (slug_to_name, name_to_slug)."""
-    slug_to_name: dict[str, str] = {}
-    name_to_slug: dict[str, str] = {}
-    if not people_dir.is_dir():
-        return slug_to_name, name_to_slug
-    for path in people_dir.glob("*.md"):
-        data = split_frontmatter(path.read_text(encoding="utf-8"))
-        slug = data.get("slug") or path.stem
-        name = data.get("name")
-        if isinstance(slug, str) and isinstance(name, str) and name.strip():
-            slug_to_name[slug] = name.strip()
-            name_to_slug[name.strip()] = slug
-    return slug_to_name, name_to_slug
+    slug_to_name = {slug: person["name"] for slug, person in load_people(root / "content").items()}
+    return slug_to_name, {name: slug for slug, name in slug_to_name.items()}
 
 
 def slug_list(entries: Any) -> list[str]:
@@ -270,19 +237,14 @@ def load_blocks(path: Path) -> list[SpeakerBlock]:
         match = BLOCK_RE.match(line)
         if not match:
             continue
-        h, m, s = int(match.group(1)), int(match.group(2)), int(match.group(3))
         blocks.append(
             SpeakerBlock(
-                seconds=h * 3600 + m * 60 + s,
+                seconds=parse_timestamp_from_match(match),
                 speaker=match.group(4).strip(),
                 text=match.group(5),
             )
         )
     return blocks
-
-
-def word_count(text: str) -> int:
-    return len(WORD_RE.findall(text))
 
 
 def is_short_greeting(text: str) -> bool:
@@ -348,8 +310,7 @@ def episode_meta(episode_dir: Path, number: int) -> dict[str, Any]:
     yml = episode_dir / f"{number}-episode.yml"
     if not yml.is_file():
         return {}
-    loaded = load_yaml(yml) or {}
-    return loaded if isinstance(loaded, dict) else {}
+    return load_yaml(yml)
 
 
 def host_slugs_for_episode(
@@ -509,10 +470,8 @@ def dump_classification(
         slug = speaker_slug(block.speaker, name_to_slug)
         label = kind or "guest"
         preview = re.sub(r"\s+", " ", block.text)[:90]
-        h, rem = divmod(block.seconds, 3600)
-        m, s = divmod(rem, 60)
         print(
-            f"{h:02d}:{m:02d}:{s:02d} {label:10} {slug}: {preview}",
+            f"{format_timestamp(block.seconds)} {label:10} {slug}: {preview}",
             file=sys.stderr,
         )
 
@@ -545,7 +504,7 @@ def main() -> int:
         print("error: --end must be >= --start", file=sys.stderr)
         return 1
     root = args.root.resolve() if args.root else repo_root()
-    slug_to_name, name_to_slug = load_people(root / "content" / "people")
+    slug_to_name, name_to_slug = people_names(root)
     episodes_dir = root / "content" / "episodes"
     missing: list[int] = []
     rows: list[EpisodeCounts] = []

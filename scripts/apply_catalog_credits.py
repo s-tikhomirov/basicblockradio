@@ -11,7 +11,9 @@ import csv
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from content_io import repo_root
+
+ROOT = repo_root()
 EPISODES = ROOT / "content" / "episodes"
 PEOPLE = ROOT / "content" / "people"
 REVIEW = PEOPLE / "historical-review.csv"

@@ -13,6 +13,17 @@ from typing import Any
 
 import yaml
 
+from content_io import (
+    FOLDER_RE,
+    PUBLIC_STATUSES,
+    STATUS_VALUES,
+    load_yaml,
+    parse_frontmatter,
+    repo_root,
+    shownotes_link,
+    youtube_video_id,
+)
+
 PERSON_LINK_KEYS = frozenset({"website", "x", "github", "telegram", "linkedin"})
 EPISODE_TOP_KEYS = frozenset(
     {
@@ -31,17 +42,6 @@ EPISODE_TOP_KEYS = frozenset(
         "audio_bytes",
     }
 )
-STATUS_VALUES = frozenset(
-    {
-        "draft",
-        "transcript-reviewed",
-        "readable-reviewed",
-        "ready",
-        "catalog",
-    }
-)
-PUBLIC_STATUSES = frozenset({"ready", "catalog"})
-FOLDER_RE = re.compile(r"^(\d{3,})([a-z])?$")
 ARTIFACT_SUFFIXES = (
     "episode.yml",
     "shownotes.md",
@@ -58,10 +58,7 @@ EXTRA_EPISODE_FILES = frozenset({"STRUCTURE.md", "README.md"})
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 URL_RE = re.compile(r"^https?://\S+$")
-
-
-def repo_root() -> Path:
-    return Path(__file__).resolve().parent.parent
+LOGO_SUFFIXES = frozenset({".png", ".svg", ".webp", ".jpg", ".jpeg"})
 
 
 def git_ignored_files(root: Path, subdir: str) -> set[Path]:
@@ -76,51 +73,6 @@ def git_ignored_files(root: Path, subdir: str) -> set[Path]:
     except (OSError, subprocess.CalledProcessError):
         return set()
     return {root / name for name in out.decode("utf-8").split("\0") if name}
-
-
-def load_yaml(path: Path) -> Any:
-    with path.open(encoding="utf-8") as f:
-        return yaml.safe_load(f)
-
-
-def split_frontmatter(text: str) -> tuple[dict[str, Any] | None, str, list[str]]:
-    """Return (data, body, errors). data is None if frontmatter is missing/invalid."""
-    errors: list[str] = []
-    if not text.startswith("---\n") and text != "---":
-        return None, text, ["missing YAML frontmatter"]
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        if text.endswith("\n---"):
-            raw = text[4:-4]
-            body = ""
-        else:
-            return None, text, ["unterminated YAML frontmatter"]
-    else:
-        raw = text[4:end]
-        body = text[end + 5 :]
-    try:
-        data = yaml.safe_load(raw) or {}
-    except yaml.YAMLError as exc:
-        return None, text, [f"invalid YAML frontmatter: {exc}"]
-    if not isinstance(data, dict):
-        return None, body, ["frontmatter must be a mapping"]
-    return data, body, errors
-
-
-_SHOWNOTES_SECTION = re.compile(
-    r"^## Shownotes line[ \t]*\n(.*?)(?=^## |\Z)",
-    re.M | re.S,
-)
-_MD_LINK = re.compile(r"\[[^\]]*\]\((https?://[^)\s]+)\)")
-LOGO_SUFFIXES = frozenset({".png", ".svg", ".webp", ".jpg", ".jpeg"})
-
-
-def shownotes_link(body: str) -> str | None:
-    match = _SHOWNOTES_SECTION.search(body)
-    if not match:
-        return None
-    link = _MD_LINK.search(match.group(1))
-    return link.group(1) if link else None
 
 
 def parse_iso_date(value: str) -> date | None:
@@ -182,7 +134,7 @@ class Checker:
                 self.error(path, f"invalid slug filename {slug!r}")
                 continue
             text = path.read_text(encoding="utf-8")
-            data, _body, fm_errors = split_frontmatter(text)
+            data, _body, fm_errors = parse_frontmatter(text)
             for err in fm_errors:
                 self.error(path, err)
             if data is None:
@@ -227,7 +179,7 @@ class Checker:
             except yaml.YAMLError as exc:
                 self.error(path, f"invalid YAML: {exc}")
                 continue
-            if not isinstance(data, dict):
+            except ValueError:
                 self.error(path, "must be a mapping")
                 continue
             if data.get("slug") != slug:
@@ -252,7 +204,7 @@ class Checker:
             if path.name == "sponsorship-template.md":
                 continue
             text = path.read_text(encoding="utf-8")
-            data, body, fm_errors = split_frontmatter(text)
+            data, body, fm_errors = parse_frontmatter(text)
             for err in fm_errors:
                 self.error(path, err)
             if data is None:
@@ -346,7 +298,7 @@ class Checker:
                 if path.name == "images":
                     self.check_episode_images(path)
                     continue
-                self.error(path, "unexpected subdirectory (use .chunks/ only, gitignored)")
+                self.error(path, "unexpected subdirectory (allowed: images/ and gitignored .chunks/)")
                 continue
             if path.name in EXTRA_EPISODE_FILES:
                 continue
@@ -372,7 +324,7 @@ class Checker:
         except yaml.YAMLError as exc:
             self.error(yml_path, f"invalid YAML: {exc}")
             return
-        if not isinstance(data, dict):
+        except ValueError:
             self.error(yml_path, "must be a mapping")
             return
 
@@ -421,9 +373,13 @@ class Checker:
         self.check_appearances(yml_path, data.get("hosts"), "hosts", people_slugs, org_slugs, False)
         self.check_appearances(yml_path, data.get("guests"), "guests", people_slugs, org_slugs, True)
         self.check_episode_url(yml_path, data.get("url"), status)
-        self.check_optional_url(yml_path, data.get("youtube_url"), "youtube_url")
+        self.check_youtube_url(yml_path, data.get("youtube_url"))
         self.check_libsyn_item_id(yml_path, data.get("libsyn_item_id"))
         self.check_audio(yml_path, data.get("audio_url"), data.get("audio_bytes"))
+        if status in PUBLIC_STATUSES and not letter:
+            for field in ("libsyn_item_id", "audio_url"):
+                if data.get(field) in (None, ""):
+                    self.error(yml_path, f"{field} is required when status is {status}")
 
         shownotes = folder / f"{folder.name}-shownotes.md"
         transcript = folder / f"{folder.name}-transcript.md"
@@ -538,6 +494,11 @@ class Checker:
             if child.is_dir() or child.suffix.lower() not in allowed:
                 self.error(child, "unexpected file in images/")
 
+    def check_youtube_url(self, path: Path, value: Any) -> None:
+        self.check_optional_url(path, value, "youtube_url")
+        if isinstance(value, str) and value and youtube_video_id(value) is None:
+            self.error(path, f"youtube_url has no video ID: {value!r}")
+
     def check_optional_url(self, path: Path, value: Any, field: str) -> None:
         if value is None or value == "":
             return
@@ -546,7 +507,7 @@ class Checker:
 
     def check_speech_file(self, path: Path, number: int, kind: str) -> None:
         text = path.read_text(encoding="utf-8")
-        data, _body, fm_errors = split_frontmatter(text)
+        data, _body, fm_errors = parse_frontmatter(text)
         for err in fm_errors:
             self.error(path, err)
         if data is None:

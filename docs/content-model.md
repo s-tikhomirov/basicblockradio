@@ -187,6 +187,7 @@ Shorts may add `source: 221-transcript.md`.
 ## Checker
 
 Run from repo root: `python3 scripts/check_content.py`
+The site build runs the same checks first and stops on any error.
 
 - Filename episode number matches folder and `episode:` in `NNN-episode.yml`
 - Show-notes first line equals `title`
@@ -194,7 +195,9 @@ Run from repo root: `python3 scripts/check_content.py`
 - Appearance slugs resolve under `people/` / `organizations/`
 - `publication_date` is `YYYY-MM-DD`; required when `status` is `ready` or `catalog`
 - `url` is an http(s) page URL; required when `status` is `ready`
-- `youtube_url`, when present, is an http(s) URL
+- `youtube_url`, when present, is an http(s) URL with a video ID
+- `libsyn_item_id`, `audio_url`, and `audio_bytes` required when `status` is `ready` or `catalog`,
+  except letter variants (`106b`), which have no Libsyn release
 - `NNN-shownotes.md` and `NNN-readable.md` required when `status: ready`
 - `NNN-shownotes.md` required when `status: catalog`
 - `NNN-transcript.md` required when `status` is `transcript-reviewed` or later

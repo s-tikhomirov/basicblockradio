@@ -31,7 +31,8 @@ _SCRIPTS = Path(__file__).resolve().parent
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
-from transcript_io import format_timestamp, timestamp_to_seconds
+from content_io import load_yaml, repo_root
+from transcript_io import format_timestamp, timestamp_to_seconds, word_count
 
 MIN_SPAN_SECONDS = 12
 MIN_WORDS_PER_SECOND = 0.4
@@ -39,9 +40,6 @@ BLOCKING_EPISODE_STATUSES = frozenset({"readable-reviewed", "ready"})
 
 EPISODE_RANGE_RE = re.compile(r"^(\d+)\s*-\s*(\d+)$")
 TRANSCRIPT_NAME_RE = re.compile(r"^(\d+)-transcript\.md$")
-STATUS_LINE_RE = re.compile(
-    r"^status:\s*[\"']?([A-Za-z0-9_-]+)[\"']?\s*(?:#.*)?$"
-)
 TIME_LINE_RE = re.compile(r"^\((\d{2}):(\d{2}):(\d{2})\)\s*(.*)$")
 LABELED_RE = re.compile(r"^([^:]+):\s*(.*)$")
 
@@ -63,14 +61,6 @@ class Flag:
     detail: str
 
 
-def repo_root() -> Path:
-    return Path(__file__).resolve().parent.parent
-
-
-def word_count(text: str) -> int:
-    return len(text.split())
-
-
 def episode_yaml_path(transcript: Path) -> Path | None:
     match = TRANSCRIPT_NAME_RE.match(transcript.name)
     if not match:
@@ -82,16 +72,14 @@ def episode_status_flag(transcript: Path) -> Flag | None:
     yml = episode_yaml_path(transcript)
     if yml is None or not yml.is_file():
         return None
-    status = None
-    status_line_no = 0
-    for line_no, raw in enumerate(yml.read_text(encoding="utf-8").splitlines(), 1):
-        match = STATUS_LINE_RE.match(raw.strip())
-        if match:
-            status = match.group(1)
-            status_line_no = line_no
-            break
+    status = load_yaml(yml).get("status")
     if status not in BLOCKING_EPISODE_STATUSES:
         return None
+    status_line_no = next(
+        line_no
+        for line_no, raw in enumerate(yml.read_text(encoding="utf-8").splitlines(), 1)
+        if raw.startswith("status:")
+    )
     return Flag(
         seconds=0,
         line_no=status_line_no,

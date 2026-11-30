@@ -10,6 +10,12 @@ from typing import Iterable, TextIO
 BLOCK_RE = re.compile(
     r"^\((\d{2}):(\d{2}):(\d{2})\)\s+([^:]+):\s*(.*)$"
 )
+WORD_RE = re.compile(r"[A-Za-zА-Яа-яЁё0-9]+(?:['’-][A-Za-zА-Яа-яЁё0-9]+)?")
+
+
+def word_count(text: str) -> int:
+    """Words in Latin or Cyrillic script and numbers; dashes and other punctuation do not count."""
+    return len(WORD_RE.findall(text))
 
 
 def timestamp_to_seconds(h: int, m: int, s: int) -> int:
@@ -21,6 +27,8 @@ def parse_timestamp_from_match(m: re.Match[str]) -> int:
 
 
 def format_timestamp(seconds: int) -> str:
+    if seconds < 0:
+        raise ValueError(f"negative timestamp: {seconds} s")
     h, rem = divmod(seconds, 3600)
     m, s = divmod(rem, 60)
     return f"{h:02d}:{m:02d}:{s:02d}"
@@ -38,6 +46,12 @@ class Block:
         return f"({format_timestamp(self.seconds)}) {self.speaker}: {self.text}"
 
 
+def span_seconds(blocks: list[Block]) -> int:
+    if not blocks:
+        return 0
+    return blocks[-1].seconds - blocks[0].seconds
+
+
 @dataclass
 class TranscriptDocument:
     frontmatter: str  # includes leading/trailing --- lines, or empty
@@ -49,9 +63,7 @@ class TranscriptDocument:
 
     @property
     def span_seconds(self) -> int:
-        if not self.blocks:
-            return 0
-        return self.blocks[-1].seconds - self.blocks[0].seconds
+        return span_seconds(self.blocks)
 
 
 def split_frontmatter(lines: list[str]) -> tuple[str, list[str]]:
@@ -65,7 +77,7 @@ def split_frontmatter(lines: list[str]) -> tuple[str, list[str]]:
             else:
                 body = lines[i + 1 :]
             return fm, body
-    return "", lines
+    raise ValueError("Unclosed YAML frontmatter")
 
 
 def parse_body_lines(body_lines: Iterable[str], line_offset: int = 0) -> list[Block]:

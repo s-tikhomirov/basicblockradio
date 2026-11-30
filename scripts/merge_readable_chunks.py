@@ -7,25 +7,24 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
+from content_io import parse_frontmatter
 from transcript_io import (
     blocks_to_body,
     load_document,
 )
 
-STATUS_LINE_RE = re.compile(r"^\s*status:.*(?:\n|$)", re.MULTILINE | re.IGNORECASE)
-
 
 def readable_frontmatter_from_transcript(fm: str) -> str:
-    if not fm.strip():
-        return "---\n---\n"
-    cleaned = STATUS_LINE_RE.sub("", fm)
-    if not cleaned.endswith("\n"):
-        cleaned += "\n"
-    return cleaned
+    """The readable carries the transcript frontmatter, which holds only `episode`."""
+    data, _body, errors = parse_frontmatter(fm + "\n")
+    if data is None:
+        raise ValueError(f"transcript frontmatter: {errors[0]}")
+    if set(data) != {"episode"} or not isinstance(data["episode"], int):
+        raise ValueError(f"transcript frontmatter must be only 'episode: N', got {data!r}")
+    return f"---\nepisode: {data['episode']}\n---\n"
 
 
 def load_blocks_from_chunk(path: Path) -> list:

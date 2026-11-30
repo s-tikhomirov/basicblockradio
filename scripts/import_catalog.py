@@ -21,7 +21,9 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-ROOT = Path(__file__).resolve().parent.parent
+from content_io import FOLDER_RE, repo_root
+
+ROOT = repo_root()
 EPISODES = ROOT / "content" / "episodes"
 PEOPLE = ROOT / "content" / "people"
 REVIEW = PEOPLE / "historical-review.csv"
@@ -31,7 +33,6 @@ WP = "https://basicblockradio.com/wp-json/wp/v2/posts"
 RSS_URL = "https://basicblockradio.libsyn.com/rss"
 UA = "Mozilla/5.0 (compatible; basicblockradio-catalog/1.0)"
 
-FOLDER_RE = re.compile(r"^(\d{3,})([a-z])?$")
 TITLE_KEY_RE = re.compile(r"ББ[- ]0*(\d+)([a-z])?(?![0-9a-z])", re.I)
 IFRAME_RE = re.compile(r"<iframe\b[^>]*>\s*</iframe>", re.I)
 IMG_RE = re.compile(r"<img\b[^>]*>", re.I)
