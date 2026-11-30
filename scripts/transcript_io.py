@@ -98,26 +98,7 @@ def load_document(path: Path | None = None, stream: TextIO | None = None) -> Tra
         raise ValueError("path or stream required")
     lines = text.splitlines()
     frontmatter, body = split_frontmatter(lines)
-    # line numbers in file: frontmatter lines + body
-    fm_line_count = len(frontmatter.splitlines()) if frontmatter else 0
-    body_start = fm_line_count + (1 if frontmatter and fm_line_count else 0)
-    blocks: list[Block] = []
-    for i, raw in enumerate(body):
-        line_no = body_start + i + 1
-        line = raw
-        if not line.strip():
-            continue
-        m = BLOCK_RE.match(line)
-        if not m:
-            raise ValueError(
-                f"Line {line_no}: expected '(HH:MM:SS) Speaker: text', got: {line[:80]!r}..."
-            )
-        speaker = m.group(4).strip()
-        text_part = m.group(5)
-        sec = parse_timestamp_from_match(m)
-        blocks.append(
-            Block(line_no=line_no, seconds=sec, speaker=speaker, text=text_part)
-        )
+    blocks = parse_body_lines(body, line_offset=len(lines) - len(body))
     return TranscriptDocument(frontmatter=frontmatter, blocks=blocks)
 
 

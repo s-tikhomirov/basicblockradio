@@ -401,12 +401,8 @@ def parse_transcript(path: Path) -> tuple[list[str], list[Block]]:
     full_names: list[str] = []
     seen: set[str] = set()
     definite: list[str | None] = []
-    for line_no, _raw, _stamp, _seconds, remainder in pending:
-        try:
-            named = cyrillic_full_name_before_colon(remainder)
-        except ValueError as exc:
-            raise ValueError(f"Line {line_no}: {exc}") from exc
-        definite.append(named)
+    for _line_no, _raw, _stamp, _seconds, remainder in pending:
+        definite.append(cyrillic_full_name_before_colon(remainder))
     for named in definite:
         if named is not None and named not in seen:
             seen.add(named)

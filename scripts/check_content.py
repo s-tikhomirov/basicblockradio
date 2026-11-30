@@ -364,7 +364,7 @@ class Checker:
 
         yml_path = folder / f"{folder.name}-episode.yml"
         if "episode.yml" not in present:
-            self.error(folder, f"missing {number}-episode.yml")
+            self.error(folder, f"missing {folder.name}-episode.yml")
             return
 
         try:
@@ -433,21 +433,21 @@ class Checker:
         if status == "transcript-reviewed" and not transcript.is_file():
             self.error(
                 folder,
-                f"transcript required when status is transcript-reviewed ({number}-transcript.md)",
+                f"transcript required when status is transcript-reviewed ({folder.name}-transcript.md)",
             )
         if status in {"readable-reviewed", "ready"}:
             if not transcript.is_file():
                 self.error(
                     folder,
-                    f"transcript required when status is {status} ({number}-transcript.md)",
+                    f"transcript required when status is {status} ({folder.name}-transcript.md)",
                 )
             if not readable.is_file():
                 self.error(
                     folder,
-                    f"readable required when status is {status} ({number}-readable.md)",
+                    f"readable required when status is {status} ({folder.name}-readable.md)",
                 )
         if status == "ready" and not shownotes.is_file():
-            self.error(folder, f"shownotes required when status is ready ({number}-shownotes.md)")
+            self.error(folder, f"shownotes required when status is ready ({folder.name}-shownotes.md)")
         if shownotes.is_file():
             first = shownotes_first_line(shownotes)
             if title is not None and first != title:
@@ -556,7 +556,7 @@ class Checker:
         if kind == "shorts.md":
             allowed = {"episode", "source"}
             source = data.get("source")
-            expected_source = f"{number}-transcript.md"
+            expected_source = path.name.removesuffix("shorts.md") + "transcript.md"
             if source != expected_source:
                 self.error(path, f"source must be {expected_source!r}")
         else:

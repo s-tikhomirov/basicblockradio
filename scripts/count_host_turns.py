@@ -367,7 +367,7 @@ def count_episode(
     name_to_slug: dict[str, str],
     slug_to_name: dict[str, str],
     roster: tuple[str, ...],
-) -> EpisodeCounts | None:
+) -> EpisodeCounts:
     source_path, source = resolve_source(episode_dir, number)
     if source_path is None:
         return EpisodeCounts(number=number, source=source)
@@ -558,11 +558,8 @@ def main() -> int:
             slug_to_name,
             PREFERRED_HOST_SLUGS,
         )
-        if counted is None or counted.source == "missing":
+        if counted.source == "missing":
             missing.append(number)
-            if counted is not None:
-                rows.append(counted)
-            continue
         rows.append(counted)
     host_slugs = collect_host_slugs(rows, PREFERRED_HOST_SLUGS)
     args.output.parent.mkdir(parents=True, exist_ok=True)
