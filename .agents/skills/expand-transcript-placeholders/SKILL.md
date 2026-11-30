@@ -1,22 +1,33 @@
 ---
 name: expand-transcript-placeholders
 description: >-
-  Expands speaker-slot abbreviations (ST, MG, II, and Cyrillic analogues
-  such as ИИ, МГ) to the full names already used as labels in
-  NNN-transcript.md, fills empty () timestamps, and spreads duplicate
+  Expands a speaker slot to the full name of a speaker of this episode
+  in NNN-transcript.md. The slot may be initials, a given name, a family
+  name, or a full name, in Russian or Latin, with or without a colon.
+  Speakers are names already used as labels plus the hosts and guests
+  in NNN-episode.yml. Fills empty () timestamps and spreads duplicate
   start times by interpolating from neighboring times and paragraph
   length. Use when the user is reviewing a transcript, added missed
-  speaker paragraphs, typed initials instead of full names, left empty
-  parentheses for timestamps, or several consecutive blocks share the
-  same (HH:MM:SS).
+  speaker paragraphs, typed a short speaker slot instead of the full
+  name, left empty parentheses for timestamps, or several consecutive
+  blocks share the same (HH:MM:SS).
 ---
 
 # expand-transcript-placeholders
 
 Mechanical cleanup during human review of `NNN-transcript.md`.
-Expands speaker-slot initials to in-file full names,
+Expands a speaker slot to the full name of a speaker of this episode,
 fills empty `()` timestamps, and spreads duplicate start times
 from neighboring times and paragraph length.
+
+A speaker slot is whatever short form points at one person on this episode.
+That person is a name already used as a label, or a host or guest listed
+in `NNN-episode.yml`.
+The slot can be initials (`ST`, `СТ`), a given name (`Сергей`, `Sergei`),
+a family name (`Тихомиров`, `Tikhomirov`), or the full name.
+Russian and Latin both count.
+A colon after the slot is optional (`() ST Привет, друзья.` and
+`() ST: Привет, друзья.` are the same slot).
 
 ## Scope (this skill only)
 
@@ -44,19 +55,32 @@ Content being edited:
 
 Markup this skill resolves:
 
-- Speaker slot is a Latin letter code (`ST`, `MG`, `II`) or a Cyrillic analogue
-  (`СТ`, `МГ`, `ИИ`), any length, matching the initials of a full name already
-  used as a speaker label in this file
-- Timestamp is empty parentheses: `()` immediately before the speaker name
+- Speaker slot naming one person already labeled in this file.
+  Initials (`ST`, `MG`, `II`, `СТ`, `МГ`, `ИИ`), a given name, a family name,
+  or a full name. Russian or Latin. Colon after the slot is optional
+- Timestamp is empty parentheses: `()` immediately before the speaker slot
 - Two or more consecutive blocks share the same `(HH:MM:SS)` because a missed
   turn was split off and the original start time was copied onto each line
+
+The slot has to match exactly one speaker of this episode.
+Speakers are the full names already used as labels in the file,
+plus hosts and guests in `NNN-episode.yml`
+(the Cyrillic `name` in `content/people/<slug>.md`).
+A reviewer can replace every label for a person with initials.
+The episode file still names that person.
+Latin spellings come from transliteration of that Cyrillic name and from
+the people-file slug (`sergei-tikhomirov` → `Sergei`, `Tikhomirov`).
+The written label is the Cyrillic full name from the file, or from the
+people file when the transcript no longer labels that person in full.
 
 Example lines before this skill:
 
 ```text
 (00:12:20) ST: если считать что изначально цена...
-() MG: ну конечно да но мы же имеем...
+() MG ну конечно да но мы же имеем...
 () II: Если не закапываться прям во все подробности...
+() Сергей И Александр Селезнев.
+() Tikhomirov Всем привет.
 ```
 
 ```text
@@ -86,14 +110,20 @@ python3 .agents/skills/expand-transcript-placeholders/scripts/expand_placeholder
 
 The script:
 
-1. Reads every block `(HH:MM:SS) Name: text` or `() Name: text`
-2. Treats labels that contain a space as full names for this episode
-3. Builds Latin and Cyrillic initials from those names
-   (first letter of each word; Cyrillic first letters mapped to Latin)
-4. Expands a letter-code speaker slot when it uniquely matches one in-file name
+1. Reads every block `(HH:MM:SS) Speaker text` or `() Speaker text`,
+   with or without a colon after the speaker slot
+2. Collects full names already used as labels, then adds hosts and guests
+   from `NNN-episode.yml` (resolved through `content/people`)
+3. Builds aliases for each of those names: the full name, each word,
+   a Latin transliteration, the Latin slug from the people file, and
+   Latin and Cyrillic initials (first letter of each word)
+4. Expands a speaker slot when it uniquely matches one speaker of this episode.
+   The slot may be initials, a given name, a family name, or a full name,
+   in Russian or Latin, with or without a colon
 5. Fills each `()` and each later copy of a duplicate start time
    from neighboring distinct times and word counts
-6. Writes the file only when every non-full-name speaker slot uniquely expands
+6. Writes the file only when every speaker slot uniquely expands to a
+   speaker of this episode
 7. Prints a line-by-line summary on stdout
 
 Exit codes:
@@ -107,24 +137,30 @@ Exit codes:
 Walk every block. Leave the speaker unchanged when it is already a full name
 used in this file (a label with a space).
 
-A speaker slot is a letter code when it is one to four Latin letters
-or one to four Cyrillic letters, with no spaces (`ST`, `mg`, `ИИ`).
-Longer single tokens (`Сергей`, `Guest`) are other temp labels.
+A speaker slot matches one speaker of this episode when it is any of these,
+compared case-insensitively:
 
-Match that code, case-insensitive, to the initials of in-file full names:
+- Initials. Latin first letters (`Митя Горошевский` → `MG`) or Cyrillic
+  first letters (`Митя Горошевский` → `МГ`)
+- The given name, the family name, or the full name, in Cyrillic
+- The same name in Latin. Transliteration of that Cyrillic name, plus the
+  slug in `content/people/<slug>.md` (`sergei-tikhomirov` → `Sergei`, `Tikhomirov`)
 
-- Latin initials: first letter of each word, transliterated (`Митя Горошевский` → `MG`)
-- Cyrillic initials: first letter of each word (`Митя Горошевский` → `МГ`)
+A colon after the slot is optional.
+`() ST Привет` and `() ST: Привет` are the same slot.
+A colon later in the sentence stays in the spoken text.
 
-Expand when exactly one in-file full name produces that code.
-Write that name exactly as it already appears on other speaker lines.
+Expand when exactly one speaker of this episode matches.
+Write that person's Cyrillic full name from the existing labels,
+or from their people file when the episode lists them and no label remains.
 
 Stop without writing when any of these appear, and ask in chat:
 
-- Ambiguous code: two or more in-file full names share those initials
-- Unknown code: the code matches no in-file full name
-- Other temp label: the speaker slot is not a full name and not a letter code
-  (`Сергей`, `[неясно]`, `Guest`)
+- Ambiguous slot: two or more speakers of this episode match (`Сергей` when two
+  Serges are on the episode)
+- Unknown slot: the token matches nobody on this episode
+- Other temp label: the speaker slot is not a name or initials of someone
+  in this episode (`[неясно]`, `Guest`)
 
 List every blocked label with line numbers (and candidate names when ambiguous).
 Wait for the user. Do not guess.
@@ -187,7 +223,7 @@ Check:
 
 - Block count unchanged
 - Spoken text on each block unchanged
-- Every expanded name is a full name already used as a label in this file
+- Every expanded name is a speaker of this episode
 - Every former `()` is `(HH:MM:SS)`
 - Consecutive blocks no longer share a start second, aside from flags the script listed
 - Times still move forward in file order
@@ -198,17 +234,17 @@ Then list in chat:
 - Each name expansion with line number: code → full name
 - Each filled or spread timestamp with line number: old token → `(HH:MM:SS)`
 - Any clamp or default-rate flags
-- That remaining speaker labels are in-file full names
+- That remaining speaker labels are full names of people on this episode
 
 ## Constraints
 
-- DO change `()` timestamps, later copies of a duplicate start second, and letter-code speaker slots on `NNN-transcript.md`
-- DO take full names from speaker labels already in this transcript
+- DO change `()` timestamps, later copies of a duplicate start second, and speaker slots on `NNN-transcript.md`
+- DO take full names from speaker labels already in this transcript and from hosts and guests in `NNN-episode.yml`
 - DO stop and ask on ambiguous codes, unknown codes, and other temp labels
 - DO keep spoken text, blank lines, and frontmatter
 - DO run the helper script under this skill directory
 - DO stop after the write (or after asking)
-- DO NOT invent a full name that does not already appear as a speaker label in this file
+- DO NOT invent a full name for someone who is neither a speaker label in this file nor a host or guest of this episode
 - DO NOT retag a full name to a different person
 - DO NOT look up times in SRT or audio
 - DO NOT edit `NNN-readable.md`, SRT, or episode YAML
@@ -217,8 +253,10 @@ Then list in chat:
 ## Usage
 
 1. While reviewing `NNN-transcript.md`, add missed turns as new lines.
-   Type `()` for the time and initials for the speaker (`ST`, `MG`, `II`, or `ИИ`, `МГ`),
-   or copy the previous `(HH:MM:SS)` onto the new line.
+   Type `()` for the time and a speaker slot for the person
+   (initials, given name, family name, or full name, Russian or Latin).
+   A colon after the slot is optional.
+   Or copy the previous `(HH:MM:SS)` onto the new line.
 2. Run this skill with the episode number.
 3. Answer any blocked labels the script reports.
 4. Skim the filled and spread times; they are approximate.

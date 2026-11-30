@@ -29,11 +29,17 @@ Sponsor reads: primary cleanup belongs in `srt-to-transcript` (`content/sponsors
 
 Do not: run copy-edit, split, merge, disclose, or overwrite `NNN-readable.md` when preflight reports `episode-status`; third-person narrative; editorial commentary; drop or change timestamps; add or remove paragraph blocks; merge two input lines into one; split one input line into two; change speaker labels; change facts, numbers, or technical claims; soften or sharpen tone; telegraphic compression (dropping pronouns, objects, or examples the speaker clearly expressed); “fix” gender or pronouns when referent is ambiguous; strip pronouns or objects that carry meaning (ты/вы/она/он/это/в ней/мне and similar) only to sound tighter; compress a block into headline-style dash chains; use scripts or tools that rewrite Russian prose or auto-edit wording (orchestration split/merge under `scripts/` is allowed in chunked mode; `disclose_foreign_names.py` only after the readable body is finished — see Foreign names).
 
-Do: copy-edit every block so it reads clearly as written Russian, not as raw transcript pasted verbatim; keep first person and speaker on every block; one output line per input line (same timestamp and speaker); restore implied subjects when written Russian needs them; fix Russian endings when context is clear (section Russian grammar).
+Do: copy-edit every block so it reads clearly as written Russian, not as raw transcript pasted verbatim; keep first person and speaker on every block; one output line per input line (same timestamp and speaker); restore implied subjects when written Russian needs them; fix Russian endings when context is clear (section Russian grammar); when the same speaker's sentence runs into the next block, move the unfinished words so the timestamp does not cut the sentence (see Structure).
 
 ## Structure (locked)
 
 - Paragraph boundaries are fixed in `NNN-transcript.md`. Do not merge or split blocks.
+- A timestamp must not cut a sentence.
+  When the same speaker continues one sentence in the next block, move the unfinished words onto the block where the sentence finishes.
+  The earlier block ends on a complete sentence.
+  The later block holds the whole sentence.
+  Block count, timestamps, and speakers stay the same.
+  Moving that fragment is not a merge and not a split.
 - For each input line `(time) Name: text`, produce exactly one output line with the same `(time)` and `Name:`.
 - Blank line between blocks, same as input. No chapter headings, no bold on names or times.
 - If an input block is missing or extra lines appear, fix to match input count before finishing.

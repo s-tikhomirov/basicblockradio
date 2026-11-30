@@ -11,11 +11,56 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
-BLOCK_RE = re.compile(
-    r"^(\((?:(\d{2}):(\d{2}):(\d{2}))?\))\s+([^:]+):\s*(.*)$"
-)
+STAMP_RE = re.compile(r"^(\((?:(\d{2}):(\d{2}):(\d{2}))?\))\s+(.*)$")
 LATIN_CODE_RE = re.compile(r"^[A-Za-z]{1,4}$")
 CYR_CODE_RE = re.compile(r"^[А-ЯЁа-яё]{1,4}$")
+NAME_WORD_RE = re.compile(r"^[A-Za-zА-ЯЁа-яё][A-Za-zА-ЯЁа-яё-]*$")
+
+# Extra Latin given-name spellings that a letter-by-letter transliteration misses.
+GIVEN_LATIN_EXTRA = {
+    "александр": ["alexander"],
+    "алексей": ["alexey", "aleksey"],
+    "дмитрий": ["dmitry", "dmitri"],
+    "евгений": ["evgeny", "eugene"],
+    "митя": ["mitya"],
+    "михаил": ["mikhail", "michael"],
+}
+
+LATIN_CHARS = {
+    "а": ["a"],
+    "б": ["b"],
+    "в": ["v"],
+    "г": ["g"],
+    "д": ["d"],
+    "е": ["e"],
+    "ё": ["e", "yo"],
+    "ж": ["zh"],
+    "з": ["z"],
+    "и": ["i"],
+    "й": ["y", "i"],
+    "к": ["k"],
+    "л": ["l"],
+    "м": ["m"],
+    "н": ["n"],
+    "о": ["o"],
+    "п": ["p"],
+    "р": ["r"],
+    "с": ["s"],
+    "т": ["t"],
+    "у": ["u"],
+    "ф": ["f"],
+    "х": ["kh", "h"],
+    "ц": ["ts"],
+    "ч": ["ch"],
+    "ш": ["sh"],
+    "щ": ["shch"],
+    "ъ": [""],
+    "ы": ["y"],
+    "ь": [""],
+    "э": ["e"],
+    "ю": ["yu"],
+    "я": ["ya"],
+}
 
 DEFAULT_WORDS_PER_SECOND = 2.0
 
@@ -132,8 +177,184 @@ def is_letter_code(speaker: str) -> bool:
     return bool(LATIN_CODE_RE.fullmatch(speaker) or CYR_CODE_RE.fullmatch(speaker))
 
 
+def is_name_word(word: str) -> bool:
+    return bool(NAME_WORD_RE.fullmatch(word))
+
+
 def is_full_name(speaker: str) -> bool:
     return " " in speaker.strip()
+
+
+def translit_variants(word: str) -> set[str]:
+    options = [""]
+    for ch in word.casefold():
+        pieces = LATIN_CHARS.get(ch)
+        if pieces is None:
+            if "a" <= ch <= "z":
+                pieces = [ch]
+            else:
+                return set()
+        options = [prefix + piece for prefix in options for piece in pieces]
+        if len(options) > 48:
+            options = options[:48]
+    return {item for item in options if item}
+
+
+def add_alias(index: dict[str, list[str]], alias: str, full_name: str) -> None:
+    key = " ".join(alias.casefold().split())
+    if len(key.replace(" ", "")) < 2:
+        return
+    bucket = index.setdefault(key, [])
+    if full_name not in bucket:
+        bucket.append(full_name)
+
+
+def episode_roster_names(transcript_path: Path) -> list[str]:
+    """Cyrillic names of hosts and guests listed for this episode.
+
+    A reviewer can replace every label for a person with initials.
+    The episode file is then the remaining list of who speaks.
+    """
+    episode_dir = transcript_path.parent
+    yml_path = episode_dir / f"{episode_dir.name}-episode.yml"
+    if not yml_path.is_file():
+        return []
+    text = yml_path.read_text(encoding="utf-8")
+    slugs = re.findall(r"^\s*-\s*slug:\s*(\S+)\s*$", text, re.M)
+    people = find_repo_root() / "content" / "people"
+    names: list[str] = []
+    for slug in slugs:
+        person = people / f"{slug}.md"
+        if not person.is_file():
+            continue
+        person_text = person.read_text(encoding="utf-8")
+        match = re.search(r"^name:\s*(.+)$", person_text, re.M)
+        if not match:
+            continue
+        name = match.group(1).strip()
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def people_latin_forms(full_name: str) -> list[str]:
+    people = find_repo_root() / "content" / "people"
+    if not people.is_dir():
+        return []
+    forms: list[str] = []
+    for path in sorted(people.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        match = re.search(r"^name:\s*(.+)$", text, re.M)
+        if not match or match.group(1).strip() != full_name:
+            continue
+        parts = [part for part in path.stem.split("-") if part]
+        if not parts:
+            continue
+        forms.append(" ".join(parts))
+        forms.extend(parts)
+    return forms
+
+
+def speaker_alias_index(full_names: list[str]) -> dict[str, list[str]]:
+    """Map a written slot to the full names it can mean.
+
+    A slot may be initials, a given name, a family name, or the full name,
+    in Cyrillic or Latin. The value written back is the Cyrillic full name
+    of a speaker of this episode.
+    """
+    index: dict[str, list[str]] = {}
+    for name in full_names:
+        add_alias(index, name, name)
+        words = name.split()
+        for word in words:
+            add_alias(index, word, name)
+            for latin in translit_variants(word):
+                add_alias(index, latin, name)
+        if words:
+            for extra in GIVEN_LATIN_EXTRA.get(words[0].casefold(), []):
+                add_alias(index, extra, name)
+        latin, cyr = name_codes(name)
+        add_alias(index, latin, name)
+        add_alias(index, cyr, name)
+        word_variants = [sorted(translit_variants(word)) for word in words]
+        if word_variants and all(word_variants):
+            combos = [""]
+            for variants in word_variants:
+                combos = [
+                    f"{prefix} {piece}".strip()
+                    for prefix in combos
+                    for piece in variants[:4]
+                ]
+                if len(combos) > 32:
+                    combos = combos[:32]
+            for combo in combos:
+                add_alias(index, combo, name)
+        for form in people_latin_forms(name):
+            add_alias(index, form, name)
+    return index
+
+
+def aliases_longest_first(index: dict[str, list[str]]) -> list[str]:
+    return sorted(index, key=len, reverse=True)
+
+
+def match_alias(remainder: str, aliases: list[str]) -> tuple[str, str] | None:
+    folded = remainder.casefold()
+    for alias in aliases:
+        if not folded.startswith(alias):
+            continue
+        rest = remainder[len(alias) :]
+        if rest.startswith(":"):
+            return remainder[: len(alias)].strip(), rest[1:].lstrip()
+        if rest == "" or rest[0].isspace():
+            return remainder[: len(alias)].strip(), rest.lstrip()
+    return None
+
+
+def cyrillic_full_name_before_colon(remainder: str) -> str | None:
+    if ":" not in remainder:
+        return None
+    left, _right = remainder.split(":", 1)
+    words = left.split()
+    if (
+        2 <= len(words) <= 4
+        and all(is_name_word(word) for word in words)
+        and re.search(r"[А-ЯЁа-яё]", left)
+    ):
+        return left.strip()
+    return None
+
+
+def split_speaker(remainder: str, aliases: list[str]) -> tuple[str, str]:
+    """Take the longest in-file name slot from the start of the line.
+
+    A colon after the slot is optional. A colon later in the sentence stays
+    in the spoken text. An all-caps initial token is still a slot when it
+    matches nobody, so the planner can ask instead of dropping the line.
+    """
+    matched = match_alias(remainder, aliases)
+    if matched is not None:
+        return matched
+    token_match = re.match(r"^(\S+)(.*)$", remainder)
+    if token_match:
+        raw_token = token_match.group(1)
+        token = raw_token[:-1] if raw_token.endswith(":") else raw_token
+        if is_letter_code(token) and token == token.upper():
+            return token, token_match.group(2).lstrip()
+    named = cyrillic_full_name_before_colon(remainder)
+    if named is not None:
+        _left, right = remainder.split(":", 1)
+        return named, right.lstrip()
+    if ":" in remainder:
+        left, right = remainder.split(":", 1)
+        left = left.strip()
+        if left and " " not in left:
+            return left, right.lstrip()
+    raise ValueError(
+        "expected a speaker slot then the spoken text. "
+        "The slot may be initials, a given name, a family name, or a full name, "
+        "in Russian or Latin, with or without a colon"
+    )
 
 
 def split_frontmatter(lines: list[str]) -> int:
@@ -146,30 +367,62 @@ def split_frontmatter(lines: list[str]) -> int:
     raise ValueError("Unclosed YAML frontmatter")
 
 
+def parse_stamp(raw: str) -> tuple[str, int | None, str]:
+    match = STAMP_RE.match(raw)
+    if not match:
+        raise ValueError(
+            "expected '(HH:MM:SS)' or '()', then a speaker slot and the spoken text"
+        )
+    stamp_token = match.group(1)
+    if match.group(2) is None:
+        seconds = None
+    else:
+        seconds = timestamp_to_seconds(
+            int(match.group(2)), int(match.group(3)), int(match.group(4))
+        )
+    return stamp_token, seconds, match.group(5)
+
+
 def parse_transcript(path: Path) -> tuple[list[str], list[Block]]:
     lines = path.read_text(encoding="utf-8").splitlines()
     body_start = split_frontmatter(lines)
-    blocks: list[Block] = []
+    pending: list[tuple[int, str, str, int | None, str]] = []
     for idx in range(body_start, len(lines)):
         raw = lines[idx]
-        line_no = idx + 1
         if not raw.strip():
             continue
-        match = BLOCK_RE.match(raw)
-        if not match:
-            raise ValueError(
-                f"Line {line_no}: expected '(HH:MM:SS) Speaker: text' or '() Speaker: text', "
-                f"got: {raw[:80]!r}"
-            )
-        stamp_token = match.group(1)
-        if match.group(2) is None:
-            seconds = None
-        else:
-            seconds = timestamp_to_seconds(
-                int(match.group(2)), int(match.group(3)), int(match.group(4))
-            )
-        speaker = match.group(5).strip()
-        text = match.group(6)
+        line_no = idx + 1
+        try:
+            stamp_token, seconds, remainder = parse_stamp(raw)
+        except ValueError as exc:
+            raise ValueError(f"Line {line_no}: {exc}, got: {raw[:80]!r}") from exc
+        pending.append((line_no, raw, stamp_token, seconds, remainder))
+
+    full_names: list[str] = []
+    seen: set[str] = set()
+    definite: list[str | None] = []
+    for line_no, _raw, _stamp, _seconds, remainder in pending:
+        try:
+            named = cyrillic_full_name_before_colon(remainder)
+        except ValueError as exc:
+            raise ValueError(f"Line {line_no}: {exc}") from exc
+        definite.append(named)
+    for named in definite:
+        if named is not None and named not in seen:
+            seen.add(named)
+            full_names.append(named)
+    for name in episode_roster_names(path):
+        if name not in seen:
+            seen.add(name)
+            full_names.append(name)
+
+    aliases = aliases_longest_first(speaker_alias_index(full_names))
+    blocks: list[Block] = []
+    for (line_no, raw, stamp_token, seconds, remainder), _named in zip(pending, definite):
+        try:
+            speaker, text = split_speaker(remainder, aliases)
+        except ValueError as exc:
+            raise ValueError(f"Line {line_no}: {exc}, got: {raw[:80]!r}") from exc
         blocks.append(
             Block(
                 line_no=line_no,
@@ -193,21 +446,8 @@ def collect_full_names(blocks: list[Block]) -> list[str]:
     return names
 
 
-def code_index(full_names: list[str]) -> dict[str, list[str]]:
-    index: dict[str, list[str]] = {}
-    for name in full_names:
-        latin, cyr = name_codes(name)
-        for code in {latin.upper(), cyr.upper()}:
-            if not code:
-                continue
-            index.setdefault(code, [])
-            if name not in index[code]:
-                index[code].append(name)
-    return index
-
-
 def plan_names(blocks: list[Block], full_names: list[str]) -> tuple[dict[int, str], list[AskItem]]:
-    index = code_index(full_names)
+    index = speaker_alias_index(full_names)
     expansions: dict[int, str] = {}
     ask_map: dict[tuple[str, str], AskItem] = {}
 
@@ -229,19 +469,18 @@ def plan_names(blocks: list[Block], full_names: list[str]) -> tuple[dict[int, st
         speaker = block.speaker
         if speaker in full_set:
             continue
-        if is_full_name(speaker):
-            continue
-        if not is_letter_code(speaker):
-            add_ask("other-temp", speaker, block.line_no)
-            continue
-        code = speaker.upper()
-        matches = index.get(code, [])
+        key = " ".join(speaker.casefold().split())
+        matches = index.get(key, [])
         if len(matches) == 1:
             expansions[block.line_no] = matches[0]
-        elif len(matches) > 1:
+            continue
+        if len(matches) > 1:
             add_ask("ambiguous", speaker, block.line_no, matches)
-        else:
-            add_ask("unknown", speaker, block.line_no)
+            continue
+        words = speaker.split()
+        looks_like_name = bool(words) and all(is_name_word(word) or is_letter_code(word) for word in words)
+        kind = "unknown" if looks_like_name else "other-temp"
+        add_ask(kind, speaker, block.line_no)
     return expansions, list(ask_map.values())
 
 
@@ -362,8 +601,11 @@ def interpolate_times(blocks: list[Block]) -> tuple[dict[int, int], list[str]]:
     return snapped, flags
 
 
-def build_plan(blocks: list[Block]) -> Plan:
+def build_plan(blocks: list[Block], extra_names: list[str] | None = None) -> Plan:
     full_names = collect_full_names(blocks)
+    for name in extra_names or []:
+        if name not in full_names:
+            full_names.append(name)
     expansions, ask = plan_names(blocks, full_names)
     name_rows = [
         {
@@ -486,7 +728,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: no transcript blocks in {path}", file=sys.stderr)
         return 1
 
-    plan = build_plan(blocks)
+    plan = build_plan(blocks, episode_roster_names(path))
     if plan.ask:
         status = "needs-input"
         print(format_report(path, plan, status))

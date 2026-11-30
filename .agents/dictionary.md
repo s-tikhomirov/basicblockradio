@@ -223,6 +223,10 @@ Foreign researchers and guests: **Russian surface forms** in transcript and read
 - Raphael Auer
 - Wintermute
 - Jihoon Song
+- Mooly Sagiv
+- Griff Green
+- Josselin Feist
+- Eliezer Yudkowsky
 
 ### Foreign persons (readable disclosure)
 

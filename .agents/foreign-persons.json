@@ -314,6 +314,34 @@
       "given": "Пим",
       "family": "Кер",
       "family_indeclinable": false
+    },
+    {
+      "id": "mooly_sagiv",
+      "english": "Mooly Sagiv",
+      "given": "Мули",
+      "family": "Сагив",
+      "family_indeclinable": false
+    },
+    {
+      "id": "griff_green",
+      "english": "Griff Green",
+      "given": "Грифф",
+      "family": "Грин",
+      "family_indeclinable": false
+    },
+    {
+      "id": "josselin_feist",
+      "english": "Josselin Feist",
+      "given": "Джаслин",
+      "family": "Файст",
+      "family_indeclinable": false
+    },
+    {
+      "id": "eliezer_yudkowsky",
+      "english": "Eliezer Yudkowsky",
+      "given": "Элиезер",
+      "family": "Юдковский",
+      "family_indeclinable": false
     }
   ]
 }
