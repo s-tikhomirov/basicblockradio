@@ -42,6 +42,31 @@ __pycache__/
 *.ra
 *.ram
 
+# Local episode video
+*.mp4
+*.m4v
+*.mkv
+*.webm
+*.mov
+*.qt
+*.avi
+*.wmv
+*.flv
+*.f4v
+*.mpeg
+*.mpg
+*.m2v
+*.m2ts
+*.vob
+*.ogv
+*.3gp
+*.3g2
+*.asf
+*.rm
+*.rmvb
+*.divx
+*.mts
+
 # Site build inputs that stay local: tool binary, venv, staging, output
 site/.venv/
 site/.tools/
