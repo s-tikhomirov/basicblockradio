@@ -216,7 +216,11 @@ The Pages source is GitHub Actions.
 DNS is published by Yandex (`dns1.yandex.net`, `dns2.yandex.net`).
 Moving that DNS host is listed in `_tasks/tasks.md`.
 
-The site keeps its current fonts and colors (`site/shared/site.css`).
+Fonts and the light and dark colors live in `site/shared/site.css`.
+A sun and a moon in the top-right of the header choose a light or a dark page.
+The choice stays in the browser.
+On a dark page the site logo is `site/shared/logo-dark.png`.
+A sponsor mark on a dark page is the sibling file described in `docs/content-model.md`.
 
 Listening stays on the Libsyn RSS.
 The sidebar links Apple Podcasts, YouTube Music, Spotify,

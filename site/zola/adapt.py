@@ -102,6 +102,14 @@ def dump_frontmatter(data: dict[str, Any]) -> str:
     ).rstrip() + "\n"
 
 
+def dark_logo(src: Path) -> Path | None:
+    """Sibling mark for a dark page: `name-dark.ext` beside `name.ext`."""
+    variant = src.with_name(f"{src.stem}-dark{src.suffix}")
+    if variant.is_file():
+        return variant
+    return None
+
+
 def active_sponsor_logos(content: Path, latest: int) -> tuple[list[dict[str, str]], list[tuple[Path, str]]]:
     """Sponsors whose paid range includes the latest published episode."""
     sp_dir = content / "sponsorships"
@@ -131,8 +139,13 @@ def active_sponsor_logos(content: Path, latest: int) -> tuple[list[dict[str, str
             raise SystemExit(f"{path}: Shownotes line needs one markdown link")
         name = load_yaml(content / "organizations" / f"{org}.yml")["name"]
         public_logo = f"sponsors/{src.name}"
-        sponsors.append({"name": name, "url": url, "logo": public_logo})
+        entry = {"name": name, "url": url, "logo": public_logo, "logo_dark": ""}
         copies.append((src, public_logo))
+        dark = dark_logo(src)
+        if dark is not None:
+            entry["logo_dark"] = f"sponsors/{dark.name}"
+            copies.append((dark, entry["logo_dark"]))
+        sponsors.append(entry)
     sponsors.sort(key=lambda item: item["name"].casefold())
     return sponsors, copies
 
@@ -592,12 +605,20 @@ REDIRECTS: tuple[tuple[str, str, str], ...] = (
 
 
 def notice_page(title: str, message: str, home_href: str, css_href: str, logo_href: str) -> str:
+    logo_dark_href = logo_href.removesuffix(".png") + "-dark.png"
     return (
         "<!DOCTYPE html>\n"
         '<html lang="ru">\n'
         "<head>\n"
         '  <meta charset="utf-8">\n'
         '  <meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        "  <script>\n"
+        "    try {\n"
+        '      if (localStorage.getItem("theme") === "dark") {\n'
+        '        document.documentElement.setAttribute("data-theme", "dark");\n'
+        "      }\n"
+        "    } catch (e) {}\n"
+        "  </script>\n"
         f"  <title>{title}</title>\n"
         '  <meta name="robots" content="noindex">\n'
         f'  <link rel="stylesheet" href="{css_href}">\n'
@@ -605,7 +626,7 @@ def notice_page(title: str, message: str, home_href: str, css_href: str, logo_hr
         "<body>\n"
         '  <div class="wrap">\n'
         '    <header class="site">\n'
-        f'      <h1><a href="{home_href}"><img class="logo" src="{logo_href}" alt="Базовый Блок" width="240" height="52"></a></h1>\n'
+        f'      <h1><a href="{home_href}"><img class="logo for-light" src="{logo_href}" alt="Базовый Блок" width="240" height="52"><img class="logo for-dark" src="{logo_dark_href}" alt="Базовый Блок" width="240" height="52"></a></h1>\n'
         "    </header>\n"
         "    <main>\n"
         f"      <p>{message}</p>\n"
@@ -694,7 +715,9 @@ def run_zola(
     css_dest = out / "css" / "site.css"
     css_dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(css_src, css_dest)
-    shutil.copy2(site_root() / "shared" / "logo.png", out / "logo.png")
+    shared = site_root() / "shared"
+    shutil.copy2(shared / "logo.png", out / "logo.png")
+    shutil.copy2(shared / "logo-dark.png", out / "logo-dark.png")
     for src, rel in logo_copies or []:
         dest = out / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
