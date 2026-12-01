@@ -9,6 +9,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+_REPO_SCRIPTS = Path(__file__).resolve().parents[4] / "scripts"
+if str(_REPO_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_REPO_SCRIPTS))
+
+from content_io import episode_dirname, resolve_repo_path  # noqa: E402
+
 
 SRT_TIME_RE = re.compile(
     r"^(\d{2}):(\d{2}):(\d{2}),(\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2}),(\d{3})$"
@@ -322,17 +328,17 @@ def undiarized_path_for(srt: Path) -> Path:
 
 def resolve_paths(args: argparse.Namespace) -> tuple[Path, Path, Path]:
     if args.episode is not None:
-        nnn = str(int(args.episode))
-        base = Path("content/episodes") / nnn
+        nnn = episode_dirname(int(args.episode))
+        base = resolve_repo_path(Path("content/episodes") / nnn)
         srt = base / f"{nnn}-raw.srt"
         txt = base / f"{nnn}-raw-diarized.txt"
-        out = Path(args.out) if args.out else srt
+        out = resolve_repo_path(args.out) if args.out else srt
         return srt, txt, out
     if not args.srt or not args.txt:
         raise SystemExit("Provide --episode or both --srt and --txt")
-    srt = Path(args.srt)
-    txt = Path(args.txt)
-    out = Path(args.out) if args.out else srt
+    srt = resolve_repo_path(args.srt)
+    txt = resolve_repo_path(args.txt)
+    out = resolve_repo_path(args.out) if args.out else srt
     return srt, txt, out
 
 

@@ -80,13 +80,13 @@
 - License: how to license a repository with content and code (scripts).
   CC-BY is not well suited for code.
   Add a separate license for scripts if needed.
-- Scripts: runnable from any working directory
-  with stable repo-root resolution.
 
 ## In Progress
 
 ## Done
 
+- Scripts locate the repository from their own file.
+  Relative content paths are relative to that root, from any working directory.
 - Sponsor page charts and the iTunes review screenshot live beside `content/pages/for-sponsors.md`.
 - YouTube Music replaces Google Podcasts (closed in 2024)
   in the sidebar and on the about page.

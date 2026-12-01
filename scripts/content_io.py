@@ -36,6 +36,33 @@ def repo_root() -> Path:
     return Path(__file__).resolve().parent.parent
 
 
+def resolve_repo_path(path: str | Path, root: Path | None = None) -> Path:
+    """Resolve a content path against the repository root.
+
+    Absolute paths are returned unchanged.
+    A relative path points at the repository root, so
+    `content/episodes/221/221-transcript.md` finds the same file from any
+    working directory. When that repository path is absent and the relative
+    path names a file in the working directory, that file is used.
+    A path that exists in neither place is joined to the repository root.
+    """
+    candidate = Path(path)
+    if candidate.is_absolute():
+        return candidate
+    base = repo_root() if root is None else root
+    from_root = base / candidate
+    if from_root.exists():
+        return from_root
+    if candidate.exists():
+        return candidate
+    return from_root
+
+
+def episode_dirname(number: int) -> str:
+    """Folder name under content/episodes: 025, 221, 1000."""
+    return f"{number:03d}"
+
+
 def load_yaml(path: Path) -> dict[str, Any]:
     """Load a YAML mapping. Raises yaml.YAMLError or ValueError (not a mapping)."""
     with path.open(encoding="utf-8") as f:

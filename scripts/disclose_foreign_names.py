@@ -16,6 +16,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from content_io import repo_root, resolve_repo_path
 from transcript_io import Block, blocks_to_body, format_timestamp, load_document
 
 # Masculine / default foreign name case endings (optional suffix after stem).
@@ -156,8 +157,13 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    repo = Path(__file__).resolve().parent.parent
-    persons_path = args.persons or (repo / ".agents" / "foreign-persons.json")
+    repo = repo_root()
+    persons_path = (
+        resolve_repo_path(args.persons, repo)
+        if args.persons
+        else repo / ".agents" / "foreign-persons.json"
+    )
+    args.readable = resolve_repo_path(args.readable, repo)
     if not persons_path.is_file():
         print(f"error: persons file not found: {persons_path}", file=sys.stderr)
         return 1

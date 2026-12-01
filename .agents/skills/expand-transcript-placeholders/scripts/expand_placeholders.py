@@ -11,7 +11,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
-from content_io import load_people, load_person, load_yaml, repo_root  # noqa: E402
+from content_io import (  # noqa: E402
+    episode_dirname,
+    load_people,
+    load_person,
+    load_yaml,
+    repo_root,
+    resolve_repo_path,
+)
 from transcript_io import (  # noqa: E402
     format_timestamp,
     split_frontmatter,
@@ -651,10 +658,10 @@ def format_report(path: Path, plan: Plan, status: str) -> str:
 
 def resolve_path(args: argparse.Namespace) -> Path:
     if args.path:
-        return Path(args.path)
+        return resolve_repo_path(args.path)
     if args.episode is None:
         raise SystemExit("Provide --episode NNN or --path PATH")
-    nnn = str(int(args.episode))
+    nnn = episode_dirname(int(args.episode))
     return repo_root() / "content" / "episodes" / nnn / f"{nnn}-transcript.md"
 
 

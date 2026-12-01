@@ -97,7 +97,7 @@ in this episode (`Сергей Тихомиров`, `Митя Горошевск
 
 Path: `.agents/skills/expand-transcript-placeholders/scripts/expand_placeholders.py`
 
-Run from the knowledge-base root:
+The helper resolves the episode folder from the repository root:
 
 ```bash
 python3 .agents/skills/expand-transcript-placeholders/scripts/expand_placeholders.py \
@@ -209,7 +209,7 @@ later than the previous block’s time.
 
 1. Resolve episode `NNN` from the prompt or the focused `NNN-transcript.md`.
 2. Confirm `content/episodes/NNN/NNN-transcript.md` exists.
-3. Run the helper from the knowledge-base root (command above).
+3. Run the helper (command above).
 4. If the script exits `2`, paste the `Needs input` list, ask the user, and stop.
 5. If the script exits `1`, paste the error and stop.
 6. If the script exits `0`, paste the summary (names expanded, timestamps filled or spread, flags).

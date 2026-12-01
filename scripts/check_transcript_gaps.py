@@ -31,7 +31,7 @@ _SCRIPTS = Path(__file__).resolve().parent
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
-from content_io import load_yaml, repo_root
+from content_io import episode_dirname, load_yaml, repo_root, resolve_repo_path
 from transcript_io import format_timestamp, timestamp_to_seconds, word_count
 
 MIN_SPAN_SECONDS = 12
@@ -198,17 +198,16 @@ def expand_target_specs(specs: list[str]) -> list[str]:
 
 
 def resolve_transcript(root: Path, spec: str) -> Path:
-    path = Path(spec)
-    if path.is_file():
-        return path
     if spec.isdigit():
         number = int(spec)
-        candidate = (
-            root / "content" / "episodes" / f"{number}" / f"{number}-transcript.md"
-        )
+        nnn = episode_dirname(number)
+        candidate = root / "content" / "episodes" / nnn / f"{nnn}-transcript.md"
         if candidate.is_file():
             return candidate
         raise FileNotFoundError(f"no transcript for episode {number}: {candidate}")
+    path = resolve_repo_path(spec, root)
+    if path.is_file():
+        return path
     raise FileNotFoundError(f"not a file or episode number: {spec}")
 
 

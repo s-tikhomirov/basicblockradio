@@ -12,6 +12,7 @@ import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from content_io import resolve_repo_path
 from transcript_io import (
     Block,
     TranscriptDocument,
@@ -177,8 +178,8 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.transcript:
-        doc = load_document(path=args.transcript)
-        transcript_path = args.transcript.resolve()
+        transcript_path = resolve_repo_path(args.transcript)
+        doc = load_document(path=transcript_path)
     else:
         doc = load_document(stream=sys.stdin)
         transcript_path = None
@@ -207,7 +208,9 @@ def main() -> int:
         print("error: writing chunk files requires a transcript path", file=sys.stderr)
         return 1
 
-    out_dir = args.out_dir or default_chunks_dir(transcript_path)
+    out_dir = (
+        resolve_repo_path(args.out_dir) if args.out_dir else default_chunks_dir(transcript_path)
+    )
     paths = write_chunk_files(doc, plans, out_dir, args.prefix)
     manifest["out_dir"] = str(out_dir)
     manifest["files"] = [str(p) for p in paths]

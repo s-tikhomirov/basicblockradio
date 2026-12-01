@@ -189,7 +189,9 @@ Shorts may add `source: 221-transcript.md`.
 
 ## Checker
 
-Run from repo root: `python3 scripts/check_content.py`
+`python3 scripts/check_content.py` locates the repository from the script file.
+The same command works from any working directory.
+Relative content paths passed to scripts under `scripts/` are relative to that repository root.
 The site build runs the same checks first and stops on any error.
 
 - Filename episode number matches folder and `episode:` in `NNN-episode.yml`

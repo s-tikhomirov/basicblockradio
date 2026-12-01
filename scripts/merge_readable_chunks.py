@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from content_io import parse_frontmatter
+from content_io import parse_frontmatter, resolve_repo_path
 from transcript_io import (
     blocks_to_body,
     load_document,
@@ -113,6 +113,12 @@ def main() -> int:
         help="Run length-ratio QC against --transcript blocks",
     )
     args = parser.parse_args()
+    args.transcript = resolve_repo_path(args.transcript)
+    args.output = resolve_repo_path(args.output)
+    if args.chunks_dir:
+        args.chunks_dir = resolve_repo_path(args.chunks_dir)
+    else:
+        args.chunks = [resolve_repo_path(path) for path in args.chunks]
 
     src = load_document(path=args.transcript)
     expected = args.expected_blocks if args.expected_blocks is not None else src.block_count

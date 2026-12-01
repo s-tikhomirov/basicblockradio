@@ -173,7 +173,10 @@ Shared references: `.agents/dictionary.md`, `.agents/editing-standards.md`, `pod
 
 Scripts under `scripts/`:
 
-- `check_content.py` — deterministic content-model checks (run from repo root).
+- `check_content.py` — deterministic content-model checks.
+  The script locates the repository from its own path.
+  The same command works from any working directory.
+  Relative content paths passed to scripts under `scripts/` are relative to the repository root.
 - Transcript chunking / merge helpers for `transcript-to-readable` only.
 
 `diarize-srt` and `expand-transcript-placeholders` use helpers under their skill directories.

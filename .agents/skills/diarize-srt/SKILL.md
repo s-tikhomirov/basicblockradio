@@ -94,7 +94,8 @@ If confidence is weak, still emit a best-effort speaker and flag the cue or turn
 
 1. Resolve episode `NNN` and paths under `content/episodes/NNN/`
 2. Check preconditions (both files present; `NNN-raw.srt` is Format A)
-3. Run the helper from the knowledge-base root, e.g.
+3. Run the helper.
+   It resolves `content/episodes/NNN/` from the repository root:
 
 ```bash
 python3 .agents/skills/diarize-srt/scripts/align_diarization.py \

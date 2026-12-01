@@ -131,12 +131,14 @@ The script inserts ` (English canonical)` once per foreign person per episode, i
 
 ## Preflight (transcript gaps)
 
-Before any copy-edit, split, or overwrite of `NNN-readable.md`, run from the knowledge base root:
+Before any copy-edit, split, or overwrite of `NNN-readable.md`, run:
 
 ```bash
 python3 scripts/check_transcript_gaps.py content/episodes/NNN/NNN-transcript.md
 ```
 
+Relative paths are relative to the repository root.
+The same command works from any working directory.
 Episode number alone is enough: `python3 scripts/check_transcript_gaps.py NNN`.
 An inclusive range works too: `python3 scripts/check_transcript_gaps.py 200-223`.
 
@@ -164,7 +166,8 @@ Otherwise a single full-file pass is fine.
 
 ### Chunked mode (long episodes)
 
-Orchestration only — run repo scripts from `knowledge-bases/basicblockradio/scripts/` (they do not edit Russian text):
+Orchestration only — run repo scripts from `knowledge-bases/basicblockradio/scripts/` (they do not edit Russian text).
+Relative content paths are relative to the repository root:
 
 1. Run preflight (`check_transcript_gaps.py`); stop if not clean.
 2. Split: `python3 split_transcript_chunks.py content/episodes/NNN/NNN-transcript.md`  
