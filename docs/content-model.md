@@ -165,7 +165,7 @@ The first `#` heading is the page title.
 The public path is `/<name>/`.
 A Markdown image with a relative path is copied next to that page.
 
-Pages: `about`, `donate`, `for-sponsors`, `best-of-2020`, `bb-bonus-rms`, `ep100an`.
+Pages: `about`, `chat`, `donate`, `for-sponsors`, `best-of-2020`, `bb-bonus-rms`, `ep100an`.
 `about-screenshot.png` sits beside `about.md`.
 
 ## Show notes and the site
