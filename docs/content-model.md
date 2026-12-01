@@ -78,6 +78,9 @@ Sponsorship — `content/sponsorships/{org}-{first}-{last}.md`
 - Time-bounded contract: `organization`, `first_episode`, `last_episode`, ad copy
 - `logo`: image path relative to `content/sponsorships/`
   (for example `logos/1inch.png`)
+- A file beside that logo, with `-dark` before the extension,
+  is the mark on a dark page.
+  `logos/1inch-dark.png` is the dark-page mark for `logos/1inch.png`.
 - The public site shows that logo on every page
   while the highest episode number in the build
   is inside `first_episode`..`last_episode`.

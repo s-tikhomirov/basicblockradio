@@ -11,6 +11,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    try {
+      if (localStorage.getItem("theme") === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    } catch (e) {}
+  </script>
   <title>{% block title %}Базовый Блок{% endblock %}</title>
   {% block meta %}
   <meta name="description" content="«Базовый Блок» — русскоязычный подкаст о блокчейн-технологиях. Архив выпусков с полными текстами и расшифровками.">
@@ -23,7 +30,20 @@
 <body>
   <div class="wrap">
     <header class="site">
-      <h1><a href="{{ m::href(depth=depth, target='') }}"><img class="logo" src="{{ m::href(depth=depth, target='logo.png') }}" alt="Базовый Блок" width="240" height="52"></a></h1>
+      <div class="theme-switch" role="group" aria-label="Тема">
+        <button type="button" data-theme-choice="light" aria-label="Светлая тема" aria-pressed="true">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <circle cx="8" cy="8" r="2.4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+            <path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" d="M8 1.2v1.8M8 13v1.8M1.2 8h1.8M13 8h1.8M3.1 3.1l1.3 1.3M11.6 11.6l1.3 1.3M3.1 12.9l1.3-1.3M11.6 4.4l1.3-1.3"/>
+          </svg>
+        </button>
+        <button type="button" data-theme-choice="dark" aria-label="Тёмная тема" aria-pressed="false">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path fill="none" stroke="currentColor" stroke-width="1.3" d="M9.2 2.2a4.8 4.8 0 1 0 4.6 6.4A3.8 3.8 0 0 1 9.2 2.2z"/>
+          </svg>
+        </button>
+      </div>
+      <h1><a href="{{ m::href(depth=depth, target='') }}"><img class="logo for-light" src="{{ m::href(depth=depth, target='logo.png') }}" alt="Базовый Блок" width="240" height="52"><img class="logo for-dark" src="{{ m::href(depth=depth, target='logo-dark.png') }}" alt="Базовый Блок" width="240" height="52"></a></h1>
       <p>Подкаст про блокчейн</p>
       <nav class="menu" aria-label="Основное меню">
         <ul>
@@ -69,7 +89,10 @@
             {% for sponsor in sidebar.sponsors %}
             <li>
               <a href="{{ sponsor.url }}" rel="noopener noreferrer">
-                <img src="{{ m::href(depth=depth, target=sponsor.logo) }}" alt="{{ sponsor.name }}">
+                <img{% if sponsor.logo_dark %} class="for-light"{% endif %} src="{{ m::href(depth=depth, target=sponsor.logo) }}" alt="{{ sponsor.name }}">
+                {% if sponsor.logo_dark %}
+                <img class="for-dark" src="{{ m::href(depth=depth, target=sponsor.logo_dark) }}" alt="{{ sponsor.name }}">
+                {% endif %}
               </a>
             </li>
             {% endfor %}
@@ -83,5 +106,28 @@
       Базовый Блок — подкаст про блокчейн
     </footer>
   </div>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var buttons = document.querySelectorAll(".theme-switch button");
+      function paint(theme) {
+        for (var i = 0; i < buttons.length; i++) {
+          var on = buttons[i].getAttribute("data-theme-choice") === theme;
+          buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
+        }
+      }
+      function apply(theme) {
+        root.setAttribute("data-theme", theme);
+        try { localStorage.setItem("theme", theme); } catch (e) {}
+        paint(theme);
+      }
+      paint(root.getAttribute("data-theme") === "dark" ? "dark" : "light");
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener("click", function () {
+          apply(this.getAttribute("data-theme-choice"));
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
