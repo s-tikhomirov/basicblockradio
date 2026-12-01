@@ -72,11 +72,6 @@
   `https://www.basicblockradio.com/` presents a certificate for `*.github.io`.
   Give `www` a certificate that matches that name.
   `http://www.basicblockradio.com/` redirects to `https://basicblockradio.com/`.
-- Catalog credit review for episode 193b.
-  In `content/people/historical-review.csv` the guests and hosts status cells are empty.
-  `OK` in a status cell means that side is reviewed.
-  The row is finished when both status cells are `OK`.
-  The filing rule is in `docs/content-model.md`.
 - License: how to license a repository with content and code (scripts).
   CC-BY is not well suited for code.
   Add a separate license for scripts if needed.
@@ -85,6 +80,7 @@
 
 ## Done
 
+- Episode 193b catalog credits are reviewed: three hosts, no guests.
 - Scripts locate the repository from their own file.
   Relative content paths are relative to that root, from any working directory.
 - Sponsor page charts and the iTunes review screenshot live beside `content/pages/for-sponsors.md`.
