@@ -50,6 +50,7 @@ def youtube_embed(watch_url: Any) -> str:
 
 STATIC_PAGES: tuple[tuple[str, str], ...] = (
     ("about", "about.md"),
+    ("chat", "chat.md"),
     ("donate", "donate.md"),
     ("for-sponsors", "for-sponsors.md"),
     ("best-of-2020", "best-of-2020.md"),
