@@ -1,11 +1,18 @@
 episode: 225
-title: "ББ-225: Devcon в Мумбаи. Пост-квантовый переход, безопасность и приватность"
-status: readable-reviewed
+title: "ББ-225: Devcon в Мумбаи: пост-квантовый переход и шифропанк под ударом"
+status: ready
 
 recording_date: 2026-11-20
+publication_date: 2026-12-01
 
 hosts:
   - slug: ivan-ivanitskiy
   - slug: sergei-tikhomirov
 guests:
   - slug: alexander-seleznev
+
+url: https://basicblockradio.com/e225/
+youtube_url: https://www.youtube.com/watch?v=UbIq_ZpoHX4
+libsyn_item_id: 43952239
+audio_url: "https://traffic.libsyn.com/secure/basicblockradio/-225_Devcon___-_____.mp3?dest-id=573859"
+audio_bytes: 114925623
