@@ -228,7 +228,8 @@ The sidebar links Apple Podcasts, YouTube Music, Spotify,
 The build also writes `/rss.xml`.
 
 The header menu is Все выпуски, Гости, Чат, Статьи, О подкасте, and Для спонсоров.
-Чат links to `https://t.me/basicblockradio_chat`.
+Чат is `/chat/`.
+That page links to `https://t.me/basicblockradio_chat`.
 «Статьи» is `/articles/`.
 Article files are described in `docs/content-model.md`.
 
