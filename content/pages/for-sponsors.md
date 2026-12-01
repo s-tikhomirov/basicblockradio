@@ -14,14 +14,14 @@
 
 За всё время существования подкаста только через RSS выпуски скачали 174 тысячи раз (~1700 скачиваний на выпуск).
 
-![](https://lh4.googleusercontent.com/MQPq2qtup13KA1kchq4avifrwd3X3YUf8BCixr33wGYaEm8jG7-rBs1zXTbbW7--Rs0dDZJXRzmpDXlPQhDfTVc4LRzRCsVbw5EygyeaqDxLnV3EJ2b2VmZ_o71Mls_75uRi67Dm)
+![Скачивания выпусков по месяцам](for-sponsors-downloads-per-month.png)
 
-![](https://lh6.googleusercontent.com/v8xvQt1bt6gU2l7RNIKHLKWRfNfHfs5iou9SsFRCvSiSqRRlq5ysCLHHSnPul4Zf9mFG-wDTKtVyJbJQjSemfx7FgufdtpRGVFfJzleinZxaQPLABDOqD8d6IwygNmonoyaMuNTw)
+![Посетители сайта](for-sponsors-site-visitors.png)
 
 ## Род занятий слушателей
 
-![](https://lh6.googleusercontent.com/B_Jy8pE4W6eJS1gA84LUBXXnLYjfN_lXgLiIBU1xhOyBhV5M5cvi24TpCiEv3hSXvzLhwDNbZSHc5YvotrfmFiZSb0COxcl6V0PHm5IRdTEivHVCpimfz2dZS_M26vgQbEDhULVO)
-![](https://lh3.googleusercontent.com/XcyRd2NDwR41I_NkawAYKYVVxLznU7vF8o7dtJin4uq51wUsRh6crI5hvaSOjtmcHgUdkUX9DlL_t9tC1GY1uPqnHSGUmCLyZmie4noojTaz1BPny4wwi__NOpCG4gaZpABn-Dix)
+![Роли слушателей](for-sponsors-listener-roles.png)
+![Организации слушателей](for-sponsors-listener-organizations.png)
 
 ## Отзывы
 
@@ -29,7 +29,7 @@
 
 Отзывы в iTunes:
 
-![](https://lh4.googleusercontent.com/sfe28NpEippVd2XNXAHPlyXGLii96AiPbU31ViQZTAZ9zx_WpcBZYLDyMo1n65L-gt0gKtgDEunuoo76JCKnVcMkfYJJv-wfMfXMP0WM7sfu1cBlFCHXfXV3YtqSR-_l53OHXFme)
+![Отзывы в iTunes](for-sponsors-itunes-reviews.png)
 
 * Xandry, модератор русскоязычного раздела старейшего тематического форума Bitcointalk: “подкаст классный, без воды и маркетинговой шелухи. Такое, по моему, редко встречается в русскоязычном сегменте. Слушаю вас с первых выпусков и всем, кто это читает, рекомендую.”  (<https://bitcointalk.org/index.php?topic=5146218.msg51178113#msg51178113>)
 

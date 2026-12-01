@@ -72,10 +72,6 @@
   `https://www.basicblockradio.com/` presents a certificate for `*.github.io`.
   Give `www` a certificate that matches that name.
   `http://www.basicblockradio.com/` redirects to `https://basicblockradio.com/`.
-- Images on `/for-sponsors/`.
-  `content/pages/for-sponsors.md` loads five images from `lh*.googleusercontent.com`
-  (pasted from a Google Doc).
-  Copy them into the repository and link the copies.
 - Catalog credit review for episode 193b.
   In `content/people/historical-review.csv` the guests and hosts status cells are empty.
   `OK` in a status cell means that side is reviewed.
@@ -91,6 +87,7 @@
 
 ## Done
 
+- Sponsor page charts and the iTunes review screenshot live beside `content/pages/for-sponsors.md`.
 - YouTube Music replaces Google Podcasts (closed in 2024)
   in the sidebar and on the about page.
   The link is the channel playlist "Базовый Блок – аудиовыпуски", marked as a podcast.
