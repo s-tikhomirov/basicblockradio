@@ -1,14 +1,20 @@
 episode: 226
-title: "ББ-226: Гурген Аракелов (Fair Math) о криптографии в эпоху ИИ"
+title: "Криптография в эпоху ИИ | Гурген Аракелов (Fair math) | ББ-226"
 status: ready
 # draft | transcript-reviewed | readable-reviewed | ready | catalog
 # Humans advance status after each review gate. Agents leave it as draft.
 
 recording_date: 2026-12-18
-# publication_date: YYYY-MM-DD
+publication_date: 2026-12-24
 
 hosts:
   - slug: sergei-tikhomirov
   - slug: alexander-seleznev
 guests:
   - slug: gurgen-arakelov
+
+url: https://basicblockradio.com/e226/
+youtube_url: https://www.youtube.com/watch?v=m4hyKYTzpHI
+libsyn_item_id: 44221662
+audio_url: "https://traffic.libsyn.com/secure/basicblockradio/________Fair_math___-226.mp3?dest-id=573859"
+audio_bytes: 131876055
