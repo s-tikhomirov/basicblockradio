@@ -344,8 +344,14 @@ class Checker:
             title = None
         else:
             expected_prefix = f"ББ-{folder.name}:"
-            if not title.startswith(expected_prefix):
-                self.error(yml_path, f"title must start with {expected_prefix!r}")
+            expected_suffix = f"| ББ-{folder.name}"
+            if not (
+                title.startswith(expected_prefix) or title.endswith(expected_suffix)
+            ):
+                self.error(
+                    yml_path,
+                    f"title must start with {expected_prefix!r} or end with {expected_suffix!r}",
+                )
 
         status = data.get("status")
         if status not in STATUS_VALUES:
