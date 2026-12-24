@@ -133,6 +133,8 @@ How to pick the block:
 
 The timestamp must match an existing readable line. Do not invent times between blocks.
 
+The first timecode must be `00:00`. Stamp it on the opening readable block, usually `(00:00:00)`. Label it `Вступление`, or another short opening label if the episode starts with a distinct intro beat.
+
 Cover major arcs (~20–30 lines per ~1.5 h is typical). You do not need a line for every subject touched once. No filler transitions.
 
 ### Line format
@@ -186,9 +188,9 @@ Tell the user show notes are incomplete until they provide the raw link list and
 2. Open/fetch each URL when possible. Write the markdown link text from the page title or an honest short name.
 3. Language: link text follows the page (English page → English title; Russian page → Russian title). Do not translate paper titles or product names. English names of people, brands, conferences, and projects stay in English inside Russian link text or clarifications (Dan Boneh, ACM CCS, Coinbase, Zero Knowledge). The readable file may contain one-time ` (English Name)` disclosures after Russian foreign names; show-note prose and links still use English canonical from the source page, not a duplicate parenthetical in every mention.
 4. Style: brief; no em dashes, en dashes, or hyphen chains in link text.
-5. Resource type: say what it is either inside the link text or in parentheses after the link, or skip if obvious. Examples: `[Подкаст Zero Knowledge 400: Dan Boneh](url)` needs no extra tag; `[SPHINCS+](url) (Википедия)` when the title alone is unclear.
-6. Parenthetical clarifications are usually in Russian: (личный сайт), (диссертация), (статья), (доклад, 2023), (блог Google). Keep English tokens inside them when they are names (ACM CCS 2019, Coinbase). Omit parentheses when the link text already states the type (reading list, podcast in the title, and similar).
-7. One link per list line: each URL is its own `- ` bullet with a single markdown link (optional parenthetical after that link only). Never put two links on one bullet.
+5. Resource type: say what it is either inside the link text or after the link as ` - description`, or skip if obvious. Prefer `link - description` over parentheses. Examples: `[Подкаст Zero Knowledge 400: Dan Boneh](url)` needs no extra tag; `[SPHINCS+](url) - Википедия` when the title alone is unclear.
+6. Clarifications after ` - ` are usually in Russian: `личный сайт`, `диссертация`, `статья`, `доклад, 2023`, `блог Google`. Keep English tokens inside them when they are names (ACM CCS 2019, Coinbase). Omit the description when the link text already states the type (reading list, podcast in the title, and similar).
+7. One link per list line: each URL is its own `- ` bullet with a single markdown link (optional ` - description` after that link only). Never put two links on one bullet.
 8. Related links (same guest site, same topic): place consecutive bullets together; homepage before other paths on that domain. Each line still follows rules 5–6.
 9. If fetch fails, use the user’s hint, readable context, and URL path. Do not invent titles.
 10. Order bullets:
@@ -199,7 +201,7 @@ Tell the user show notes are incomplete until they provide the raw link list and
 ```
 Ссылки:
 
-- [Mikhail Kudinov](https://example.com/) (личный сайт)
+- [Mikhail Kudinov](https://example.com/) - личный сайт
 - [Materials for cryptography and computer science](https://example.com/materials)
 - [Подкаст Zero Knowledge 400: Dan Boneh](https://example.com/episode)
 ```
@@ -262,7 +264,7 @@ Use episode number `NNN` as the shuffle seed so the same episode gets the same o
 2. Outline topics and highlights with timestamps.
 3. Draft title (under 100 characters); write it to `title` in `NNN-episode.yml` and as the first line of show notes.
 4. Draft intro (+ disclaimer if needed).
-5. Build timecodes (anchor to topic-intro blocks, not answer starts); verify each time against readable blocks.
+5. Build timecodes (first line `00:00`; later lines anchored to topic-intro blocks, not answer starts); verify each time against readable blocks.
 6. Build `Ссылки:` from the user’s link list (or placeholder if missing); fetch URLs to label; order logically.
 7. Collect `Shownotes line` from each active sponsor file; shuffle order (seed `NNN`).
 8. Write `NNN-shownotes.md` in publication order (no YAML frontmatter); append the podcast footer last.
@@ -273,8 +275,8 @@ Use episode number `NNN` as the shuffle seed so the same episode gets the same o
 - [ ] Output file is `content/episodes/NNN/NNN-shownotes.md` (no YAML frontmatter)
 - [ ] First line equals `title` in `NNN-episode.yml`; under 100 characters, `ББ-NNN:`
 - [ ] Intro: short sentences, correct terms, concrete guest facts, preview matches readable weight; exclusive «мы» kept («Мы позвали…»), inclusive may drop («Обсуждаем…»); bio subjects clear («Раньше Имя был…»); no «без булшита» / «без магии»
-- [ ] Timecodes: each line is `- {time} — {label}`; labels on topic intro blocks (usually question), not guest-answer starts; timestamps valid
-- [ ] `Ссылки:` one URL per bullet; related URLs consecutive; types in link text or Russian `(уточнение)`; English names preserved
+- [ ] Timecodes: first line is `00:00`; each line is `- {time} — {label}`; later labels on topic intro blocks (usually question), not guest-answer starts; timestamps valid
+- [ ] `Ссылки:` one URL per bullet; related URLs consecutive; types in link text or Russian ` - уточнение`; English names preserved
 - [ ] Link order: main guest/topic first, then logical/mention-based order
 - [ ] Sponsor bullets match `Shownotes line`; order shuffled (seed `NNN`)
 - [ ] No URLs in `Ссылки:` except from the user’s list

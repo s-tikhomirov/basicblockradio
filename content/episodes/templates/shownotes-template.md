@@ -12,7 +12,7 @@
 
 Ссылки:
 
-- [Title](https://example.com/) (тип на русском, если нужно)
+- [Title](https://example.com/) - тип на русском, если нужно
 - [Подкаст Name: Guest](https://example.com/ep)
 
 Спасибо нашим спонсорам!

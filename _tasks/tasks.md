@@ -29,7 +29,7 @@
 - Related episodes (`related_episodes` or derived "also appeared in"):
   postpone past v1.
 - Guest pipeline, sponsors, finance, and publication control
-  are tracked in the private `basicblockradio-management` repository.
+  are tracked in the private `making-basicblockradio` repository.
 - Dogfood decentralized tech for the podcast:
   static site on IPFS with a domain gateway;
   mirror audio or archive blobs on decentralized storage

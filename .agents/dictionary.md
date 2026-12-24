@@ -227,6 +227,7 @@ Foreign researchers and guests: **Russian surface forms** in transcript and read
 - Griff Green
 - Josselin Feist
 - Eliezer Yudkowsky
+- Daniele Micciancio
 
 ### Foreign persons (readable disclosure)
 
@@ -373,6 +374,9 @@ Terms that are equivalent and should not be flagged as discrepancies during SRT 
 - Intermute = Wintermute
 - Джереми Аллэр = Джереми Аллер
 - Виндикт Вагнер = Бенедикт Вагнер
+- Даниэл Миченцио = Даниэле Миччанчо
+- Даниэл Миченчо = Даниэле Миччанчо
+- Даниэле Миченцио = Даниэле Миччанчо
 - Эра = Era
 - Эру = Era
 - Эры = Era

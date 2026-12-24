@@ -1,25 +1,29 @@
 # srt-to-transcript
 
-Turn Whisper SRT into a structured transcript file. Establishes speakers, timestamped paragraphs, dictionary spellings, and minimal cleanup (fillers and false starts only). Preserves spoken wording cue-by-cue. Readable copy-editing belongs in `transcript-to-readable`, not here.
+Turn `NNN-raw.srt` into a structured transcript file.
+The raw file may be Whisper SubRip, diarized bracket cues, or a speaker-track export.
+Establishes speakers, timestamped paragraphs, dictionary spellings, and minimal cleanup (fillers and false starts only).
+Preserves spoken wording cue-by-cue.
+Readable copy-editing belongs in `transcript-to-readable`, not here.
 
 ## Scope (this skill only)
 
 When this skill is invoked, complete only the work described here and stop.
 
-- Produce `content/episodes/NNN/NNN-transcript.md` from the raw SRT.
+- Produce `content/episodes/NNN/NNN-transcript.md` from `NNN-raw.srt`.
 - After writing the transcript, list in chat any paragraph timestamps that look grammatically incomplete for manual review.
 - Do not run `scripts/` under `knowledge-bases/basicblockradio/`.
-- Do not generate Python or shell tools to transform SRT or transcript text.
+- Do not generate Python or shell tools to transform raw export or transcript text.
 - Do not start readable copy-editing or create `NNN-readable.md`.
 - Do not split or merge transcript files for downstream passes.
 
 ## Purpose
 
-Clean up Whisper output and freeze episode structure:
+Clean up the raw speech export and freeze episode structure:
 
 - Fix spelling in technical terms, names, and projects (`.agents/dictionary.md`) — token swaps in place, not sentence rewrites
 - Fix obvious ASR mistranscriptions (wrong word heard for a word clearly intended), without paraphrasing
-- Group consecutive SRT cues from the same speaker into paragraph lines with one timestamp per paragraph (see Paragraph boundaries and Speech fidelity)
+- Group consecutive source cues from the same speaker into paragraph lines with one timestamp per paragraph (see Paragraph boundaries and Speech fidelity)
 - Standardize speaker labels and timestamp format
 - Remove obvious noise fillers and false starts per Fillers — without shortening or polishing sentences
 - Do not copy-edit for flow, clarity, or compression; that is `transcript-to-readable`
@@ -38,7 +42,10 @@ Optional in user prompt (or from pre-flight metadata passed by the coordinator):
 
 Content being edited:
 
-- `NNN-raw.srt` with timestamped segments (the AI reads this directly). May be Format A or Format B; after `diarize-srt`, it is Format B.
+- `NNN-raw.srt` with timestamped segments (the AI reads this directly).
+  May be Format A, Format B, or Format C.
+  After `diarize-srt`, it is Format B.
+  Format C is the speaker-track export (`Label (M:SS)` / `Label (H:MM:SS)`), the same shape as `NNN-raw-diarized.txt`, stored as `NNN-raw.srt` when that export is the canonical raw file.
 
 Context sources (read by the skill):
 
@@ -48,7 +55,8 @@ Context sources (read by the skill):
 
 ### Input formats
 
-The skill accepts two raw SRT formats. The skill auto-detects the format by examining the first non-empty line of the file.
+The skill accepts three raw formats.
+Auto-detect by examining the first non-empty line of the file.
 
 Format A — Standard Whisper SubRip (default)
 - Numbered cue blocks: `1`, `2`, `3`...
@@ -63,14 +71,48 @@ Format B — Diarized bracket format
 - Blocks may contain placeholder content: `(Music)`, `Transcription Pending`
 - After `diarize-srt`, `NNN-raw.srt` is this format (export labels kept as-is until `speaker_map`)
 
+Format C — Speaker-track export
+- Header line: `{label} ({time})`
+- Label is any non-empty string (`Sergei`, `Sergei Tikhomirov`, `Alexander`, `Gurgen Arakelov`, `Speaker 1`, …)
+- Time is start-only: `M:SS`, `MM:SS`, `H:MM:SS`, or `HH:MM:SS`
+- Speech follows on subsequent lines
+- Blank-line-separated continuation paragraphs with no new header belong to the preceding labeled turn
+- No cue numbers, no `-->` ranges, no bracket ranges, no end times
+- Same shape as `NNN-raw-diarized.txt`
+- Adjacent turns may share the same start second
+
+Example:
+
+```text
+Sergei Tikhomirov (00:00)
+Всем привет! Снова подкаст «Базовый блок» в эфире.
+
+Alexander (00:11)
+Всем
+
+Sergei Tikhomirov (00:12)
+А в гостях у нас сегодня Гурген Арокелов.
+
+криптограф из его FairMath. Он уже был у нас в
+```
+
 ### Timestamp normalization
 
-Both formats convert to output `(HH:MM:SS)` with second-level precision:
+All formats convert to output `(HH:MM:SS)` with second-level precision:
 
 - Format A: Truncate milliseconds (`00:15:30,450` → `(00:15:30)`)
 - Format B: Drop fourth field (frames/centiseconds): `00:03:30:13` → `(00:03:30)`
+- Format C: Pad to hours-minutes-seconds
+  - `00:00` → `(00:00:00)`
+  - `01:31` → `(00:01:31)`
+  - `1:13:21` → `(01:13:21)`
+  - `2:11:22` → `(02:11:22)`
 
 Use floor (truncate), not round, for consistency.
+
+Format C continuation paragraphs have no independent timestamps.
+They inherit the labeled turn start.
+When a later pass needs finer times, leave empty `()` on split blocks that start inside a Format C turn (see Paragraph boundaries).
 
 ### Placeholder handling
 
@@ -86,10 +128,16 @@ Do not emit transcript lines for content not yet transcribed.
 
 Processing approach:
 
-- Detect format by first non-empty line: numbered cues (Format A) vs bracket timestamp (Format B)
-- Parse accordingly: arrow-delimited SubRip cues (A) or bracket ranges with optional speaker labels (B)
-- For each paragraph block: take cue text in time order from the same speaker, join with spaces (Format A) or split bracket blocks per boundary rules (Format B), then apply only Speech fidelity allowed edits
-- Agent-driven from SRT only — no parser or batch scripts in this workflow
+- Detect format by first non-empty line:
+  numbered cue (Format A),
+  bracket timestamp (Format B),
+  or `Label (time)` header (Format C)
+- Parse accordingly:
+  arrow-delimited SubRip cues (A),
+  bracket ranges with optional speaker labels (B),
+  or labeled start-time turns with continuation paragraphs (C)
+- For each paragraph block: take cue text in time order from the same speaker, join with spaces (Format A), or split bracket blocks / speaker-track turns per boundary rules (Format B and Format C), then apply only Speech fidelity allowed edits
+- Agent-driven from `NNN-raw.srt` only — no parser or batch scripts in this workflow
 
 ## Output
 
@@ -104,6 +152,7 @@ New transcript file `content/episodes/NNN/NNN-transcript.md` containing:
 - Transcript content only — no chapter headers, no summarization
 - Format: `(HH:MM:SS) Speaker Name: text of speech`
 - Timestamp format: parentheses, not bold — `(00:15:30)`
+- Format C intra-turn splits may use empty `()` when the source turn has no finer timestamp
 - Example: `(00:15:30) Александр Селезнев: Вопрос о стейкинге...`
 - Consistent speaker labels
 - Corrected technical terms from dictionary
@@ -117,7 +166,7 @@ The transcript is not a readable article. It is labeled, timestamped speech with
 
 ### Allowed edits inside a block
 
-- Join consecutive cues from the same speaker with spaces; keep cue order and keep each sentence the speaker said (you may fix obvious punctuation only where SRT left none and a period or comma was clearly spoken)
+- Join consecutive cues from the same speaker with spaces; keep cue order and keep each sentence the speaker said (you may fix obvious punctuation only where the source left none and a period or comma was clearly spoken)
 - Replace or capitalize terms per `.agents/dictionary.md` and sponsor-file spelling fixes (same slot in the sentence — do not rephrase around them)
 - Swap an obvious ASR garbage word for the intended word when context and audio meaning are clear
 - Remove items listed under Fillers and obvious false starts (aborted phrase immediately restarted)
@@ -133,7 +182,7 @@ The transcript is not a readable article. It is labeled, timestamped speech with
 - Dash chains or list compression that the speaker did not use
 - Anything `transcript-to-readable` describes as copy-editing
 
-When unsure whether a change is cleanup or copy-editing, keep the SRT wording.
+When unsure whether a change is cleanup or copy-editing, keep the source wording.
 
 ### Anti-pattern (do not produce this)
 
@@ -161,13 +210,14 @@ Keep «наверное» when it qualifies the speaker’s judgment (as above).
 
 ## Paragraph boundaries
 
-Each output line is one paragraph block. The timestamp on the line is the start time of that block (time of the first SRT cue grouped into it).
+Each output line is one paragraph block.
+The timestamp on the line is the start time of that block (time of the first source cue grouped into it).
 
 Grouping cues into one line is structural only: concatenate their text per Speech fidelity. It does not permit rewriting the combined passage into fewer or smoother sentences.
 
 ### Priority (mandatory)
 
-Question–answer semantics override paragraph length. Never merge cues from different speakers into one block, even when the exchange is short or the SRT has no long pause between turns.
+Question–answer semantics override paragraph length. Never merge cues from different speakers into one block, even when the exchange is short or the source has no long pause between turns.
 
 When in doubt, split at a speaker change rather than keep one long block.
 
@@ -179,16 +229,28 @@ When in doubt, split at a speaker change rather than keep one long block.
 - The conversation shifts to a new topic (new question, new sub-question, intro or outro segment)
 - Each sponsor in the opening sponsor segment (see Sponsor read segments — one block per sponsor at start, mandatory)
 - Do not split the closing sponsor segment into one block per sponsor (see Sponsor read segments — one combined block at end, mandatory)
-- A long pause in the SRT (clear break in recording) suggests a natural boundary and the same speaker continues
+- A long pause in the source (clear break in recording) suggests a natural boundary and the same speaker continues
+- Format C: a large jump between consecutive labeled turn starts, with the same speaker continuing, can mark that pause
 
 ### One speaker, multiple cues
 
-Both formats: Group consecutive cues from the same speaker into one block only while that speaker continues the same turn (one answer, one sponsor read, one uninterrupted host question).
+All formats: Group consecutive cues from the same speaker into one block only while that speaker continues the same turn (one answer, one sponsor read, one uninterrupted host question).
 
-Format A cues are SubRip entries. Format B bracket blocks are cues — even if some are short (one line or a few words), they are not pre-grouped into meaningful paragraphs. Apply the same grouping logic to both:
+Format A cues are SubRip entries.
+Format B bracket blocks are cues — even if some are short (one line or a few words), they are not pre-grouped into meaningful paragraphs.
+Format C labeled turns are cues.
+Continuation paragraphs under one Format C header belong to that turn; join them with spaces when the turn stays in one transcript block.
+A Format C turn may already cover a long speaker stretch; still split it when paragraph rules require a new block.
+Apply the same grouping logic to all three formats:
 - Join consecutive blocks from the same speaker into one transcript paragraph
 - Split at speaker changes, host reframes/clarifications, or topic shifts
-- Do not assume Format B blocks are already editorially grouped
+- Do not assume Format B or Format C blocks are already editorially grouped
+
+Format C timestamps:
+- A transcript block that starts at a labeled turn uses that turn’s padded start time
+- When one Format C turn is split into several transcript blocks, the first block keeps the turn start; later blocks from that same turn use empty `()` timestamps
+- When consecutive Format C turns from the same speaker are joined, the block uses the first turn’s start time
+- Adjacent turns that share a start second keep that source time on each output block
 
 Do not extend a guest block across a host question or a host block across a guest answer, regardless of topic continuity.
 
@@ -199,7 +261,7 @@ Paragraphs may be very short: a single host question, a single-sentence guest co
 Length guidelines apply only within a single speaker’s turn. They must not justify merging host and guest speech.
 
 - Rough guide: many single-speaker blocks fall in the one-to-three minute range; about two minutes is typical, not a target
-- If the same speaker continues one topic well beyond about three to four minutes with no natural break, consider splitting at the nearest SRT gap or sentence boundary so later copy-editing is not faced with one enormous paragraph — but do not split mid-thought just to satisfy a timer
+- If the same speaker continues one topic well beyond about three to four minutes with no natural break, consider splitting at the nearest source gap, Format C continuation-paragraph boundary, or sentence boundary so later copy-editing is not faced with one enormous paragraph — but do not split mid-thought just to satisfy a timer
 - If a block is very long because the topic is long, that is acceptable
 
 ### Anti-pattern (merged Q&A)
@@ -228,16 +290,17 @@ Paragraph boundaries in the transcript file are the canonical structure for the 
 
 Self-check before finishing:
 
-- Spot-read several multi-cue blocks against the SRT. If whole sentences or distinct clauses disappeared, restore them from the SRT.
+- Spot-read several multi-cue blocks against `NNN-raw.srt`. If whole sentences or distinct clauses disappeared, restore them from the source.
 - Scan for host questions or guest confirmations embedded inside another speaker’s block (missing `(timestamp) Name:` line). Split any you find.
 - Opening sponsor reads: one block per sponsor; closing sponsor roll call: one block for all end mentions (not one block per sponsor at the end).
+- Format C: continuation paragraphs under a labeled turn are present in the output; none dropped as “already grouped”.
 - Flag grammatically incomplete sentences for manual review (see Incomplete sentences below).
 
 ### Incomplete sentences (manual review)
 
 ASR and cue cuts often drop the end of a clause. After the transcript is written, scan for sentences that look grammatically incomplete (cut off mid-predicate, dangling connective, missing expected complement — e.g. «решил, что неплохо было» where «бы …» is clearly missing).
 
-- Do not invent the missing wording in the transcript unless the intended continuation is already present in a nearby SRT cue or is an obvious ASR token fix.
+- Do not invent the missing wording in the transcript unless the intended continuation is already present in a nearby source cue or is an obvious ASR token fix.
 - Keep the incomplete wording as transcribed when unsure.
 - In the chat summary after the skill run, list the paragraph timestamp(s) of such sentences for manual review (same idea as flagged timestamps in `diarize-srt`).
 - Skip intentional trailing-off, unfinished thoughts the speaker abandoned, and short backchannels.
@@ -262,38 +325,38 @@ If a word might be filler or might carry meaning (e.g. «наверное», «�
 - DO NOT soften direct statements
 - DO NOT add transition phrases or corporate speak
 - DO NOT restructure, merge, condense, or paraphrase sentences for style or readability (fix obvious ASR/dictionary tokens and fillers only)
-- DO NOT drop spoken sentences, clauses, or examples when grouping SRT cues into one paragraph line
+- DO NOT drop spoken sentences, clauses, or examples when grouping source cues into one paragraph line
 - DO NOT remove personality or informal constructions
 - DO NOT add chapter headers, section titles, or summarization
 - DO NOT add `(English Name)` parentheticals for foreign persons (readable disclosure pass only)
 - DO NOT invent or guess `recording_date`
-- DO NOT derive `recording_date` from SRT headers or cue text, raw or mix filenames, export paths, git history, file modification times, or any other file or path metadata
+- DO NOT derive `recording_date` from raw headers or cue text, raw or mix filenames, export paths, git history, file modification times, or any other file or path metadata
 - DO NOT advance `NNN-episode.yml` `status` past `draft`
 - DO set `recording_date` to `unknown` when no explicit user or coordinator value and no explicit episode-level date for this episode in `podcast-info.md`
 - DO NOT use bold formatting for timestamps or speaker names
 - DO change only what is necessary for accuracy, structure rules above, and filler removal
-- DO read and process SRT content directly to produce the transcript
+- DO read and process `NNN-raw.srt` content directly to produce the transcript
 - DO output only the transcript content with speaker labels and timestamps
 - DO insert exactly one blank line between paragraph blocks
-- DO flag grammatically incomplete-looking sentences by listing their paragraph timestamps in chat after the run (do not invent missing endings unless already in nearby SRT or an obvious ASR token fix)
+- DO flag grammatically incomplete-looking sentences by listing their paragraph timestamps in chat after the run (do not invent missing endings unless already in nearby source text or an obvious ASR token fix)
 - DO stop after writing and verifying `NNN-transcript.md`
 
 ## Usage
 
-1. Generate SRT file from Whisper (e.g., `219-raw.srt`)
-2. Open the SRT file in Cursor
-3. Run this skill with the SRT file open
+1. Place the raw export at `content/episodes/NNN/NNN-raw.srt` (Whisper SubRip, Format B after `diarize-srt`, or a Format C speaker-track export)
+2. Open `NNN-raw.srt` in Cursor
+3. Run this skill with that file open
 4. In your prompt, provide:
    - Episode number (e.g., 219)
    - Guest name
    - Host names with context (who asks questions, who gives answers)
-   - For Format B (any speaker labels present): `speaker_map` mapping each distinct label string to a Cyrillic full name (see Format B speaker mapping)
+   - For Format B or Format C (any speaker labels present): `speaker_map` mapping each distinct label string to a Cyrillic full name (see speaker mapping)
    - Optional `recording_date` when known (otherwise the skill writes `unknown`)
 5. The skill will:
-   - Read the SRT file directly
-   - Detect format (A or B) automatically
+   - Read `NNN-raw.srt` directly
+   - Detect format (A, B, or C) automatically
    - Build timestamped paragraphs by grouping cues per Paragraph boundaries and joining text verbatim per Speech fidelity
-   - Identify speakers using provided names and heuristics (Format A) or the provided `speaker_map` (Format B)
+   - Identify speakers using provided names and heuristics (Format A) or the provided `speaker_map` (Format B and Format C)
    - Apply dictionary spellings, sponsor-file fixes in sponsor segments, and fillers per Fillers
    - Create transcript file (e.g., `content/episodes/219/219-transcript.md`)
    - List in chat any timestamps flagged as grammatically incomplete for manual review
@@ -306,7 +369,7 @@ Do not continue with any other skill or script in the same run unless the user e
 - Transcript text remains in Russian — do not translate content
 - Preserve the direct, no-nonsense tone — avoid softening statements or adding filler
 - Keep technical depth intact — do not simplify technical explanations
-- Wording should stay close to the SRT: spoken, sometimes repetitive. Clarity edits wait for `transcript-to-readable`
+- Wording should stay close to the raw export: spoken, sometimes repetitive. Clarity edits wait for `transcript-to-readable`
 
 ## Speaker Identification
 
@@ -326,7 +389,7 @@ If speaker identity is uncertain, mark as `[неясно]: text` rather than gue
 
 ### Identification Heuristics
 
-Use these patterns to distinguish speakers when the raw SRT lacks diarization:
+Use these patterns to distinguish speakers when the raw file lacks diarization:
 
 - Hosts typically:
   - Ask questions (sentences ending with `?`)
@@ -348,9 +411,11 @@ Use these patterns to distinguish speakers when the raw SRT lacks diarization:
 - Timestamp in parentheses, no bold formatting
 - If uncertain about speaker identity, mark as `(неясно) (timestamp): text`
 
-### Format B speaker mapping (required when labels present)
+### Speaker mapping (required when labels present)
 
-When the input contains speaker labels of any form (`Speaker 1`, `Sergei`, `Ivan Ivanitskiy`, …), the user must provide a `speaker_map` in the prompt when invoking the skill. Map every distinct label string that appears to the Cyrillic full name used in the transcript:
+When the input contains speaker labels of any form (`Speaker 1`, `Sergei`, `Sergei Tikhomirov`, `Ivan Ivanitskiy`, `Alexander`, …), the user must provide a `speaker_map` in the prompt when invoking the skill.
+This applies to Format B and Format C.
+Map every distinct label string that appears to the Cyrillic full name used in the transcript:
 
 ```
 speaker_map:
@@ -368,10 +433,19 @@ speaker_map:
   Alexander: Александр Селезнев
 ```
 
+or, for a Format C speaker-track export:
+
+```
+speaker_map:
+  Sergei Tikhomirov: Сергей Тихомиров
+  Alexander: Александр Селезнев
+  Gurgen Arakelov: Гурген Аракелов
+```
+
 Why required: raw labels are either anonymous (`Speaker N`) or export spellings, not final transcript names. Do not invent the mapping.
 
 How to apply:
-1. Read the SRT file first to list every distinct speaker label
+1. Read `NNN-raw.srt` first to list every distinct speaker label
 2. Ask the user for the mapping if not provided
 3. Replace every label with the mapped full name in the transcript output
 
@@ -397,7 +471,7 @@ Source for correct spellings:
   - Equivalent Terms (alternative forms that should be normalized)
   - Abbreviations and their expansions
 
-Apply these spellings consistently throughout the transcript. Change only the term token; do not rewrite the sentence for grammar around English names unless the SRT form is clearly wrong ASR.
+Apply these spellings consistently throughout the transcript. Change only the term token; do not rewrite the sentence for grammar around English names unless the source form is clearly wrong ASR.
 
 ### People names (mandatory)
 
@@ -453,11 +527,11 @@ At the start (and sometimes end) of the episode the host reads sponsor messages.
 2. In `content/sponsorships/`, open every `*.md` (except templates) whose frontmatter has `first_episode` ≤ `NNN` ≤ `last_episode`.
 3. Use `organization` (resolve display name via `content/organizations/<slug>.yml` when needed) and the bodies under `Episode read: start` and `Episode read: end` as reference only (including numbered variants under `### Вариант …` if present).
 
-If no file matches, use `.agents/dictionary.md` and context from the SRT only.
+If no file matches, use `.agents/dictionary.md` and context from the raw export only.
 
 ### How to use sponsor copy (important)
 
-The host is not reading the sponsor file verbatim. They may follow one variant closely, paraphrase, or skip lines within a single sponsor read. The transcript must reflect what was said for each sponsor, not the approved script. Structural rules for sponsor blocks differ at the start vs the end of the episode (see below); apply them even when the host flows from one sponsor to the next without a long SRT gap.
+The host is not reading the sponsor file verbatim. They may follow one variant closely, paraphrase, or skip lines within a single sponsor read. The transcript must reflect what was said for each sponsor, not the approved script. Structural rules for sponsor blocks differ at the start vs the end of the episode (see below); apply them even when the host flows from one sponsor to the next without a long source gap.
 
 Consult sponsor files only when needed to fix:
 
@@ -478,8 +552,8 @@ When the host’s meaning is clear but phrasing differs from every variant, keep
 After the intro, when the host reads start-of-episode sponsors (`Episode read: start` in applicable sponsor files):
 
 - One paragraph block per sponsor that is actually read for this episode, in the order read on the show.
-- Do not merge two sponsors into one transcript block, even if the same host speaks through both without a long SRT gap or the cues look like one continuous turn.
-- Start each block at the timestamp of the first SRT cue for that sponsor’s read.
+- Do not merge two sponsors into one transcript block, even if the same host speaks through both without a long source gap or the cues look like one continuous turn.
+- Start each block at the timestamp of the first source cue for that sponsor’s read.
 - Text inside each block still follows Speech fidelity (join cues for that sponsor only; no copy-editing).
 - If a sponsor that applies to this episode number was skipped in the recording, do not invent a block for it.
 
@@ -490,8 +564,8 @@ Use sponsor file names and copy to recognize where one sponsor read ends and the
 When the host reads end-of-episode sponsors (`Episode read: end` in applicable sponsor files), typically after patron thanks and before the sign-off:
 
 - One paragraph block for the entire closing sponsor segment, in the order read on the show.
-- Do not split closing sponsors into separate transcript blocks, even if the SRT has a new cue per sponsor or per brand name.
-- Start the block at the timestamp of the first SRT cue of that segment (often the line that introduces sponsors after patron thanks).
+- Do not split closing sponsors into separate transcript blocks, even if the source has a new cue per sponsor or per brand name.
+- Start the block at the timestamp of the first source cue of that segment (often the line that introduces sponsors after patron thanks).
 - Join all consecutive cues from the same host that belong to the closing sponsor roll call into that single block per Speech fidelity.
 - On the show, each sponsor at the end is usually a one-sentence (or one short clause) mention; preserve that rhythm in the joined text — do not expand from sponsor-file long reads, and do not drop a sponsor the host actually named.
 - Patron thanks immediately before the closing sponsor list may stay in the preceding block if it is a separate thought; once the host begins naming end sponsors, keep those names in the one closing sponsor block through the last sponsor mention before the final sign-off.

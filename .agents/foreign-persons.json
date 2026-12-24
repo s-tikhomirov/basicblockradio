@@ -342,6 +342,13 @@
       "given": "Элиезер",
       "family": "Юдковский",
       "family_indeclinable": false
+    },
+    {
+      "id": "daniele_micciancio",
+      "english": "Daniele Micciancio",
+      "given": "Даниэле",
+      "family": "Миччанчо",
+      "family_indeclinable": true
     }
   ]
 }
