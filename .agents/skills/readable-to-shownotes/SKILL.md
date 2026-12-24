@@ -53,11 +53,15 @@ Write `content/episodes/NNN/NNN-shownotes.md` (not `shownotes.md`):
 
 ## Title
 
-- `ББ-{N}:` + hyphen (not `ББ 218:`). Under 100 characters; shorten the theme before dropping the guest.
-- Default — guest interview: `Имя Фамилия (Организация) о …` / `об …` (e.g. ББ-213, ББ-205). Two guests: `Имя и Имя (Org) о …`. Colon instead of «о» when the subtitle is a list: `ББ-219: Василий Шаповалов: Lido, Ethereum и DeFi…`
-- Document-centered (Messari): `Отчёт Messari-YYYY. Часть N. …` + `(feat. Имя Гостя)` when you discuss the report with a guest (ББ-217, ББ-215; `(ft. …)` if the user prefers).
-- Event-centered: `Devcon… Часть 1: …` — guest names usually not in the title.
-- Use о / об, not про, in new titles. First line of the file, not a markdown heading.
+- Format: `Topic | Guest (Company) | ББ-{N}`.
+  Example: `Криптография в эпоху ИИ | Гурген Аракелов (Fair math) | ББ-226`.
+- Under 100 characters; shorten the topic before dropping the guest.
+- Topic is the episode theme.
+  Guest is the full name.
+  Company is the organization in parentheses.
+- Two guests: `Имя и Имя (Org)` in the middle slot.
+- When the guest has no company, omit the parentheses: `Topic | Guest | ББ-{N}`.
+- First line of the file, not a markdown heading.
 
 ## Prose style (intro, preview, timecode labels)
 
@@ -273,7 +277,7 @@ Use episode number `NNN` as the shuffle seed so the same episode gets the same o
 ## Quality check
 
 - [ ] Output file is `content/episodes/NNN/NNN-shownotes.md` (no YAML frontmatter)
-- [ ] First line equals `title` in `NNN-episode.yml`; under 100 characters, `ББ-NNN:`
+- [ ] First line equals `title` in `NNN-episode.yml`; under 100 characters, `Topic | Guest (Company) | ББ-NNN`
 - [ ] Intro: short sentences, correct terms, concrete guest facts, preview matches readable weight; exclusive «мы» kept («Мы позвали…»), inclusive may drop («Обсуждаем…»); bio subjects clear («Раньше Имя был…»); no «без булшита» / «без магии»
 - [ ] Timecodes: first line is `00:00`; each line is `- {time} — {label}`; later labels on topic intro blocks (usually question), not guest-answer starts; timestamps valid
 - [ ] `Ссылки:` one URL per bullet; related URLs consecutive; types in link text or Russian ` - уточнение`; English names preserved
