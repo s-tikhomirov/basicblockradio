@@ -1,4 +1,4 @@
-ББ-NNN: [Title under 100 characters — must match title in NNN-episode.yml]
+[Topic] | [Guest (Company)] | ББ-NNN — under 100 characters, must match title in NNN-episode.yml
 
 [Intro: 1–3 paragraphs, conversational, open questions where appropriate.]
 
