@@ -1,0 +1,14 @@
+episode: 226
+title: "ББ-226: Гурген Аракелов (Fair Math) о криптографии в эпоху ИИ"
+status: ready
+# draft | transcript-reviewed | readable-reviewed | ready | catalog
+# Humans advance status after each review gate. Agents leave it as draft.
+
+recording_date: 2026-12-18
+# publication_date: YYYY-MM-DD
+
+hosts:
+  - slug: sergei-tikhomirov
+  - slug: alexander-seleznev
+guests:
+  - slug: gurgen-arakelov
