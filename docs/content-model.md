@@ -196,7 +196,7 @@ The site build runs the same checks first and stops on any error.
 
 - Filename episode number matches folder and `episode:` in `NNN-episode.yml`
 - Show-notes first line equals `title`
-- `title` starts with `ББ-{N}:`
+- `title` starts with `ББ-{N}:`, or ends with `| ББ-{N}` in the form `Topic | Guest (Company) | ББ-{N}`
 - Appearance slugs resolve under `people/` / `organizations/`
 - `publication_date` is `YYYY-MM-DD`; required when `status` is `ready` or `catalog`
 - `url` is an http(s) page URL; required when `status` is `ready`

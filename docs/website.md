@@ -64,7 +64,7 @@ Episode (primary)
 - Episode page is the main public source of truth for that episode
 - Reverse-chronological feed of episodes
 - Canonical title is the full string `title` in `NNN-episode.yml`
-  (usual shape: `ББ-{N}: {Guest} ({Organization}) …`)
+  (usual shape: `Topic | Guest (Company) | ББ-{N}`)
 - Webpage title and headings use that string
 - Show-notes first line should match `title` (enforced by checker later)
 - Title is authored; number/guest/org are not auto-assembled into the title in v1
