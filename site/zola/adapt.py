@@ -30,7 +30,8 @@ from content_io import (  # noqa: E402
     youtube_video_id,
 )
 
-PAGE_SIZE = 8
+OLD_HOME_PAGE_SIZE = 8
+START_FILE = "start.yml"
 
 def _libsyn_embed(episode_id: int) -> str:
     return (
@@ -250,10 +251,8 @@ def project(root: Path, build: Path) -> tuple[list[dict[str, Any]], list[tuple[P
     write_md(
         content_out / "_index.md",
         {
-            "title": "Выпуски",
-            "sort_by": "weight",
-            "paginate_by": PAGE_SIZE,
-            "paginate_path": "page",
+            "title": "Базовый Блок",
+            "template": "index.html",
         },
     )
 
@@ -380,17 +379,22 @@ def project(root: Path, build: Path) -> tuple[list[dict[str, Any]], list[tuple[P
             frontmatter["extra"]["display_date"] = ep_date
 
         write_md(content_out / f"{public_slug}.md", frontmatter)
-        episodes_meta.append(
-            {
-                "number": number,
-                "slug": public_slug,
-                "title": str(meta["title"]),
-                "date": sort_date((folder, meta, number, public_slug)),
-                "excerpt": ep_excerpt,
-                "audio_url": audio_url,
-                "audio_bytes": audio_bytes,
-            }
-        )
+        card_meta: dict[str, Any] = {
+            "number": number,
+            "slug": public_slug,
+            "title": str(meta["title"]),
+            "date": sort_date((folder, meta, number, public_slug)),
+            "excerpt": ep_excerpt,
+            "homepage_excerpt": homepage_excerpt(shownotes),
+            "audio_url": audio_url,
+            "audio_bytes": audio_bytes,
+            "hosts": hosts,
+            "guests": guests,
+            "has_readable": readable_path.is_file(),
+        }
+        if ep_date:
+            card_meta["display_date"] = ep_date
+        episodes_meta.append(card_meta)
 
     write_md(
         content_out / "people" / "_index.md",
@@ -421,11 +425,23 @@ def project(root: Path, build: Path) -> tuple[list[dict[str, Any]], list[tuple[P
             "title": "Все выпуски",
             "template": "all-episodes.html",
             "extra": {
-                "episodes": [
-                    {"slug": ep["slug"], "title": ep["title"]}
-                    for ep in episodes_meta
-                ],
+                "episodes": [episode_card(ep) for ep in episodes_meta],
             },
+        },
+    )
+
+    start = load_start_list(content, {ep["slug"]: ep for ep in episodes_meta})
+    homepage_extra: dict[str, Any] = {
+        "start": start,
+    }
+    if episodes_meta:
+        homepage_extra["latest"] = episode_card(episodes_meta[0])
+    write_md(
+        content_out / "_index.md",
+        {
+            "title": "Базовый Блок",
+            "template": "index.html",
+            "extra": homepage_extra,
         },
     )
 
@@ -502,13 +518,81 @@ def project(root: Path, build: Path) -> tuple[list[dict[str, Any]], list[tuple[P
 SITE_URL = "https://basicblockradio.com"
 
 
-def excerpt(html: str, limit: int = 300) -> str:
+def plain_text(html: str) -> str:
     text = re.sub(r"<[^>]+>", " ", html)
-    text = re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def excerpt(html: str, limit: int = 300) -> str:
+    text = plain_text(html)
     if len(text) > limit:
         cut = text[:limit].rsplit(" ", 1)[0]
         return cut + "…"
     return text
+
+
+def shownotes_body(shownotes: str) -> str:
+    lines = shownotes.strip().splitlines()
+    if not lines:
+        return ""
+    return "\n".join(lines[1:]).strip()
+
+
+def first_paragraph(text: str) -> str:
+    body = text.strip()
+    if not body:
+        return ""
+    if body.lstrip().startswith("<"):
+        match = re.search(r"<p\b[^>]*>(.*?)</p>", body, flags=re.I | re.S)
+        chunk = match.group(1) if match else body
+        return plain_text(chunk)
+    chunk = re.split(r"\n\s*\n", body, maxsplit=1)[0]
+    return plain_text(md_to_html(chunk))
+
+
+def homepage_excerpt(shownotes: str) -> str:
+    return first_paragraph(shownotes_body(shownotes))
+
+
+def episode_card(ep: dict[str, Any]) -> dict[str, Any]:
+    card = {
+        "slug": ep["slug"],
+        "title": ep["title"],
+        "hosts": ep["hosts"],
+        "guests": ep["guests"],
+        "has_readable": ep["has_readable"],
+    }
+    if ep.get("display_date"):
+        card["display_date"] = ep["display_date"]
+    if ep.get("homepage_excerpt"):
+        card["excerpt"] = ep["homepage_excerpt"]
+    return card
+
+
+def load_start_list(content: Path, episodes_by_slug: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    path = content / START_FILE
+    if not path.is_file():
+        raise SystemExit(f"missing {path.relative_to(content.parent)}")
+    data = load_yaml(path)
+    items = data.get("episodes") if isinstance(data, dict) else None
+    if not isinstance(items, list) or not items:
+        raise SystemExit(f"{path}: episodes must be a non-empty list")
+    start: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for index, item in enumerate(items, start=1):
+        if not isinstance(item, dict):
+            raise SystemExit(f"{path}: episodes[{index}] must be a mapping")
+        slug = item.get("slug")
+        if not isinstance(slug, str) or not slug:
+            raise SystemExit(f"{path}: episodes[{index}] needs slug")
+        if slug in seen:
+            raise SystemExit(f"{path}: duplicate slug {slug}")
+        seen.add(slug)
+        episode = episodes_by_slug.get(slug)
+        if episode is None:
+            raise SystemExit(f"{path}: unknown or unpublished episode {slug}")
+        start.append(episode_card(episode))
+    return start
 
 
 def rfc2822(day: str) -> str:
@@ -658,7 +742,28 @@ def redirect_page(target: str) -> str:
     )
 
 
-def write_cutover(out: Path) -> None:
+def write_old_home_pagers(out: Path, episode_count: int) -> list[str]:
+    """Old homepage pagers now live on the catalog."""
+    rules: list[str] = []
+    page1 = out / "page" / "1"
+    page1.mkdir(parents=True, exist_ok=True)
+    (page1 / "index.html").write_text(redirect_page("../../index.html"), encoding="utf-8")
+    rules.append("/page/1 / 301")
+    rules.append("/page/1/ / 301")
+    last = max(2, (episode_count + OLD_HOME_PAGE_SIZE - 1) // OLD_HOME_PAGE_SIZE)
+    for number in range(2, last + 3):
+        dest = out / "page" / str(number)
+        dest.mkdir(parents=True, exist_ok=True)
+        (dest / "index.html").write_text(
+            redirect_page("../../all-episodes/index.html"),
+            encoding="utf-8",
+        )
+        rules.append(f"/page/{number} /all-episodes/ 301")
+        rules.append(f"/page/{number}/ /all-episodes/ 301")
+    return rules
+
+
+def write_cutover(out: Path, episode_count: int = 0) -> None:
     """Address redirects and the 404 page."""
     rules = []
     for folder, relative, absolute in REDIRECTS:
@@ -667,6 +772,7 @@ def write_cutover(out: Path) -> None:
         dest.write_text(redirect_page("../" + relative), encoding="utf-8")
         rules.append(f"/{folder} {absolute} 301")
         rules.append(f"/{folder}/ {absolute} 301")
+    rules.extend(write_old_home_pagers(out, episode_count))
     # Episode numbers with no file (not published yet) go to the main page.
     # Hosts that honor _redirects apply this only when the file is absent.
     rules.append("/e:episode / 302")
@@ -724,15 +830,10 @@ def run_zola(
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dest)
 
-    # Recipe URL map has / and pagers only; Zola also emits /page/1/.
-    page1 = out / "page" / "1"
-    if page1.exists():
-        shutil.rmtree(page1)
-
     write_rss(out, episodes or [])
     write_sitemap(out)
     write_robots(out)
-    write_cutover(out)
+    write_cutover(out, len(episodes or []))
 
 
 def main() -> int:

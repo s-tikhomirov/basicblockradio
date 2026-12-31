@@ -1,44 +1,54 @@
 {% extends "base.html" %}
 {% import "macros.html" as m %}
-{% block title -%}
-{%- if paginator.current_index == 1 -%}Базовый Блок{%- else -%}Базовый Блок — страница {{ paginator.current_index }}{%- endif -%}
-{%- endblock %}
+{% block title %}Базовый Блок{% endblock %}
 {% block body %}
-  {% if paginator.current_index > 1 %}
-  <nav class="trail"><a href="{{ m::href(depth=depth, target='') }}">← К началу</a></nav>
-  {% endif %}
+  <p class="lede">«Базовый Блок» — русскоязычный подкаст о блокчейн-технологиях. Разговариваем с разработчиками, фаундерами и исследователями, чтобы понять, как устроены децентрализованные протоколы. 200+ выпусков с 2017 года.</p>
 
-  <h2>{% if paginator.current_index == 1 %}Выпуски{% else %}Выпуски — страница {{ paginator.current_index }}{% endif %}</h2>
-
-  {% if paginator.current_index == 1 %}
-  <p class="lede">«Базовый Блок» — русскоязычный подкаст о блокчейн-технологиях: длинные интервью с разработчиками, основателями и исследователями. Здесь — архив выпусков с полными текстами и расшифровками. У более ранних выпусков может не быть расшифровки или шоунотов.</p>
-  {% endif %}
-
-  <ul class="episode-list">
-    {% for page in paginator.pages %}
+  <ul class="formats">
     <li>
-      <div class="title"><a href="{{ m::href(depth=depth, target=page.extra.slug) }}">{{ page.title }}</a></div>
-      <div class="meta">
-        {% if page.extra.display_date %}{{ page.extra.display_date }} · {% endif %}
-        {% if page.extra.guests %}{% if page.extra.guests | length == 1 %}Гость{% else %}Гости{% endif %}: {% for p in page.extra.guests %}<a href="{{ m::href(depth=depth, target='people/' ~ p.slug) }}">{{ p.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if page.extra.hosts %} · {% endif %}{% endif %}
-        {% if page.extra.hosts %}{% if page.extra.hosts | length == 1 %}Ведущий{% else %}Ведущие{% endif %}: {% for p in page.extra.hosts %}<a href="{{ m::href(depth=depth, target='people/' ~ p.slug) }}">{{ p.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
-      </div>
+      <a href="{% if section.extra.latest %}{{ m::href(depth=depth, target=section.extra.latest.slug) }}{% else %}{{ m::href(depth=depth, target='all-episodes') }}{% endif %}">Слушать</a>
+      <p>Свежий выпуск</p>
     </li>
-    {% endfor %}
+    <li>
+      <a href="{{ m::href(depth=depth, target='all-episodes') }}">Читать архив</a>
+      <p>Шоуноты и расшифровки</p>
+    </li>
+    <li>
+      <a href="{{ m::href(depth=depth, target='chat') }}">Чат</a>
+      <p>В Telegram</p>
+    </li>
   </ul>
 
-  <nav class="pager">
-    {% if paginator.current_index > 1 %}
-      {% if paginator.current_index == 2 %}
-      <a href="{{ m::href(depth=depth, target='') }}">← Позже</a>
-      {% else %}
-      {% set prev = paginator.current_index - 1 %}
-      <a href="{{ m::href(depth=depth, target='page/' ~ prev) }}">← Позже</a>
-      {% endif %}
-    {% endif %}
-    {% if paginator.current_index < paginator.number_pagers %}
-    {% set next = paginator.current_index + 1 %}
-    <a href="{{ m::href(depth=depth, target='page/' ~ next) }}">Раньше →</a>
-    {% endif %}
-  </nav>
+  {% if section.extra.latest %}
+  <section class="home-block">
+    <h2>Свежий выпуск</h2>
+    <ul class="episode-list featured">
+      <li>
+        <div class="title"><a href="{{ m::href(depth=depth, target=section.extra.latest.slug) }}">{{ section.extra.latest.title }}</a></div>
+        {% if section.extra.latest.excerpt %}<p class="excerpt">{{ section.extra.latest.excerpt }}</p>{% endif %}
+        <div class="meta">{{ m::episode_meta(depth=depth, ep=section.extra.latest, show_hosts=false) }}{% if section.extra.latest.has_readable %} · есть расшифровка{% endif %}</div>
+      </li>
+    </ul>
+  </section>
+  {% endif %}
+
+  <section class="home-block community">
+    <h2>Чат</h2>
+    <p>В Telegram-чате слушатели, гости и ведущие обсуждают выпуски и блокчейн-технологии.</p>
+    <p><a class="listen-btn" href="https://t.me/basicblockradio_chat" rel="noopener noreferrer">Открыть чат</a></p>
+    <p class="community-channel">Анонсы выпусков — в <a href="https://t.me/basicblockradio" rel="noopener noreferrer">Telegram-канале</a>.</p>
+  </section>
+
+  <section class="home-block">
+    <h2>С чего начать</h2>
+    <ul class="episode-list">
+      {% for ep in section.extra.start %}
+      <li>
+        <div class="title"><a href="{{ m::href(depth=depth, target=ep.slug) }}">{{ ep.title }}</a></div>
+        <div class="meta">{{ m::episode_meta(depth=depth, ep=ep, show_hosts=false) }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="more-link">Чтобы увидеть все выпуски, откройте <a href="{{ m::href(depth=depth, target='all-episodes') }}">полный список</a>.</p>
+  </section>
 {% endblock %}

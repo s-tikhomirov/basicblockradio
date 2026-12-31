@@ -64,4 +64,5 @@ The custom domain is `basicblockradio.com`.
 Enforce HTTPS is on for that name.
 
 Standalone page Markdown lives in `content/pages/`.
+The homepage start list lives in `content/start.yml`.
 The address map for old paths is in `docs/website.md`.

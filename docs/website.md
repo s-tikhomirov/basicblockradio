@@ -1,6 +1,6 @@
 # Website product brief
 
-Last updated: 2026-11-17
+Last updated: 2026-12-31
 
 Status key: decided means build against this until explicitly changed.
 Open means safe to refine later.
@@ -154,18 +154,30 @@ Richness (no stored depth level)
 Job of the first screen (decided)
 
 - Make clear what this place is
-- Offer paths into recent or deep episodes and into the archive / people
-- Avoid feeling like only a blog post dump with a sidebar
+- Offer paths into the latest episode, a short start list, the archive, and the chat
+- Keep the full reverse-chronological catalog on `/all-episodes/`
 
 Exact composition
 
-- Start with a simple layout (positioning + recent episodes + paths into archive/people)
-- Refine against real episode content during design iterations; no need to freeze ZK- vs Epicenter-like up front
+- Positioning paragraph with archive scale
+- Three paths: listen, read the archive, join the chat
+- Latest episode with the first shownotes paragraph
+- Chat invitation, with the Telegram channel as a quieter second link
+- «С чего начать» from `content/start.yml`
+- A link to the full catalog
+- Written articles stay in the header menu and on the about page
+
+Homepage episode rows show the date and guests.
+The catalog keeps hosts as well.
+
+The start list is editorial.
+Each entry names a published episode slug.
+The hosts can replace the list later.
 
 ## Browse model (v1)
 
 - Episode pages with episode number in the URL
-- Reverse-chronological episode feed
+- Reverse-chronological catalog at `/all-episodes/`
 - Person pages with bidirectional links to episodes
 
 Not in v1 browse
@@ -229,9 +241,11 @@ The build also writes `/rss.xml`.
 
 The header menu is Все выпуски, Гости, Чат, Статьи, О подкасте, and Для спонсоров.
 Чат is `/chat/`.
-That page links to `https://t.me/basicblockradio_chat`.
+That page links to `https://t.me/basicblockradio_chat`
+and to the episode-announcement channel `https://t.me/basicblockradio`.
 «Статьи» is `/articles/`.
 Article files are described in `docs/content-model.md`.
+The homepage does not feature articles.
 
 Every page links to Patreon and Boosty.
 The donate page keeps Patreon, Boosty, and the BTC and ETH addresses.
@@ -255,7 +269,10 @@ That page refreshes to the current one.
 - `/51-percent-attack/` refreshes to `/articles/51-percent-attack/`
 - `/bitcoin-reformation/` refreshes to `/articles/bitcoin-reformation/`
 
-`/all-episodes/` lists every published episode title, newest first.
+`/all-episodes/` lists every published episode, newest first,
+with the publication date and links to guests and hosts.
+`/page/2/` and later old homepage pagers refresh to `/all-episodes/`.
+`/page/1/` refreshes to `/`.
 `/e106b/`, `/e107b/`, and `/e119b/` stay at those addresses.
 
 A missing address is the 404 page:
