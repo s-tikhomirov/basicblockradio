@@ -17,3 +17,9 @@
 {%- endif -%}
 {%- endif -%}
 {%- endmacro %}
+
+{% macro episode_meta(depth, ep, show_hosts=true) -%}
+{% if ep.display_date %}{{ ep.display_date }}{% endif %}
+{% if ep.guests %}{% if ep.display_date %} · {% endif %}{% if ep.guests | length == 1 %}Гость{% else %}Гости{% endif %}: {% for p in ep.guests %}<a href="{{ self::href(depth=depth, target='people/' ~ p.slug) }}">{{ p.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+{% if show_hosts and ep.hosts %}{% if ep.display_date or ep.guests %} · {% endif %}{% if ep.hosts | length == 1 %}Ведущий{% else %}Ведущие{% endif %}: {% for p in ep.hosts %}<a href="{{ self::href(depth=depth, target='people/' ~ p.slug) }}">{{ p.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+{%- endmacro %}

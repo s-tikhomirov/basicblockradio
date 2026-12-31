@@ -63,14 +63,6 @@
       </main>
       <aside class="sidebar" aria-label="Слушать и поддержать">
         <section>
-          <h2>Поддержать подкаст</h2>
-          <ul class="listen">
-            <li><a class="listen-btn" href="https://www.patreon.com/basicblockradio/overview" rel="noopener noreferrer">Patreon</a></li>
-            <li><a class="listen-btn" href="https://boosty.to/basicblockradio" rel="noopener noreferrer">Boosty</a></li>
-            <li><a href="{{ m::href(depth=depth, target='donate') }}">Все способы</a></li>
-          </ul>
-        </section>
-        <section>
           <h2>Слушать подкаст</h2>
           <ul class="listen">
             <li><a class="listen-btn" href="https://podcasts.apple.com/ru/podcast/id1289965366" rel="noopener noreferrer">Apple Podcasts</a></li>
@@ -81,6 +73,14 @@
             <li><a class="listen-btn" href="https://basicblockradio.libsyn.com/rss" rel="noopener noreferrer">RSS</a></li>
           </ul>
           <p class="listen-note">…и вообще везде, где вы слушаете что-то ещё</p>
+        </section>
+        <section>
+          <h2>Поддержать подкаст</h2>
+          <ul class="listen">
+            <li><a class="listen-btn" href="https://www.patreon.com/basicblockradio/overview" rel="noopener noreferrer">Patreon</a></li>
+            <li><a class="listen-btn" href="https://boosty.to/basicblockradio" rel="noopener noreferrer">Boosty</a></li>
+            <li><a href="{{ m::href(depth=depth, target='donate') }}">Все способы</a></li>
+          </ul>
         </section>
         {% if sidebar.sponsors %}
         <section>

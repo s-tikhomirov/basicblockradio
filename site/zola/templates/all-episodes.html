@@ -3,9 +3,12 @@
 {% block title %}Все выпуски — Базовый Блок{% endblock %}
 {% block body %}
   <h2>Все выпуски</h2>
-  <ul class="catalog">
+  <ul class="episode-list">
     {% for ep in section.extra.episodes %}
-    <li><a href="{{ m::href(depth=depth, target=ep.slug) }}">{{ ep.title }}</a></li>
+    <li>
+      <div class="title"><a href="{{ m::href(depth=depth, target=ep.slug) }}">{{ ep.title }}</a></div>
+      <div class="meta">{{ m::episode_meta(depth=depth, ep=ep) }}</div>
+    </li>
     {% endfor %}
   </ul>
 {% endblock %}

@@ -15,10 +15,11 @@
   footer.site
 
   Feed / lists:  ul.episode-list > li > .title + .meta
+  Homepage:      .lede, ul.formats, section.home-block,
+                 .excerpt, .more-link, section.community
   People:       ul.people-list > li > .title + ul.catalog
   Catalog:      ul.catalog > li > a
   Host spoiler: details.host-episodes > summary + ul.catalog
-  Pager:         nav.pager
   Trail:         nav.trail
   Credits:       .credits > p
                  .credits > p.publication-date
@@ -281,6 +282,80 @@ nav.menu ul {
     border-top: 1px solid var(--border);
     padding-left: 0;
     padding-top: 1.25rem;
+  }
+}
+
+/* Homepage */
+
+.lede {
+  margin: 0 0 1.25rem;
+  font-size: 1.05rem;
+}
+
+.formats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.formats li {
+  border: 1px solid var(--border);
+  padding: 0.75rem 0.85rem;
+}
+
+.formats a {
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.formats p {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.home-block {
+  margin: 0 0 1.75rem;
+}
+
+.home-block h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.episode-list .excerpt {
+  margin: 0.4rem 0 0;
+}
+
+.episode-list.featured .title {
+  font-size: 1.2rem;
+}
+
+.more-link {
+  margin: 1rem 0 0;
+}
+
+.community p {
+  margin: 0.5rem 0;
+}
+
+.community .listen-btn {
+  display: inline-block;
+  min-width: 10rem;
+}
+
+.community-channel {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 40rem) {
+  .formats {
+    grid-template-columns: 1fr;
   }
 }
 

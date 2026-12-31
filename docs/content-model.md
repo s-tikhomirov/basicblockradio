@@ -1,6 +1,6 @@
 # Content model and repository layout
 
-Last updated: 2026-11-17
+Last updated: 2026-12-31
 
 Living description of how domain data is stored in this repository.
 Product goals for the public site: `docs/website.md`.
@@ -12,6 +12,7 @@ Parked ideas: `_tasks/tasks.md`.
 content/                 # domain data (file-backed model)
   articles/
   pages/
+  start.yml
   episodes/
   people/
   organizations/
@@ -168,6 +169,14 @@ A Markdown image with a relative path is copied next to that page.
 Pages: `about`, `chat`, `donate`, `for-sponsors`, `best-of-2020`, `bb-bonus-rms`, `ep100an`.
 `about-screenshot.png` sits beside `about.md`.
 
+## Start list
+
+`content/start.yml` is the homepage «С чего начать» list.
+`episodes` is a non-empty list of mappings.
+Each mapping has `slug` (`e095`, `e106b`, …).
+The slug must name a published episode.
+The checker and the site build both reject a missing file, a duplicate slug, or an unpublished episode.
+
 ## Show notes and the site
 
 - `NNN-shownotes.md` is the article source of truth (may duplicate person/org/sponsor/CTA text).
@@ -207,6 +216,7 @@ The site build runs the same checks first and stops on any error.
 - `NNN-shownotes.md` required when `status: catalog`
 - `NNN-transcript.md` required when `status` is `transcript-reviewed` or later
 - Implication rules (e.g. readable implies transcript)
+- `content/start.yml` names published episode slugs for the homepage start list
 - Files that git ignores (local audio and video) are skipped.
   A folder that holds only ignored files is skipped as well:
   a new episode lives on its own branch until publication,

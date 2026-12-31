@@ -109,7 +109,50 @@ class Checker:
         org_slugs = self.check_organizations()
         self.check_sponsorships(org_slugs)
         self.check_episodes(people_slugs, org_slugs)
+        self.check_start_list()
         return self.finish()
+
+    def check_start_list(self) -> None:
+        path = self.content / "start.yml"
+        if not path.is_file():
+            self.error(path, "missing start.yml")
+            return
+        try:
+            data = load_yaml(path)
+        except yaml.YAMLError as exc:
+            self.error(path, f"invalid YAML: {exc}")
+            return
+        except ValueError:
+            self.error(path, "must be a mapping")
+            return
+        items = data.get("episodes")
+        if not isinstance(items, list) or not items:
+            self.error(path, "episodes must be a non-empty list")
+            return
+        seen: set[str] = set()
+        for index, item in enumerate(items, start=1):
+            if not isinstance(item, dict):
+                self.error(path, f"episodes[{index}] must be a mapping")
+                continue
+            slug = item.get("slug")
+            if not isinstance(slug, str) or not re.fullmatch(r"e[0-9]+[a-z]?", slug):
+                self.error(path, f"episodes[{index}] slug must look like e095")
+                continue
+            if slug in seen:
+                self.error(path, f"duplicate slug {slug}")
+            seen.add(slug)
+            folder = slug[1:]
+            meta_path = self.content / "episodes" / folder / f"{folder}-episode.yml"
+            if not meta_path.is_file():
+                self.error(path, f"unknown episode {slug}")
+                continue
+            try:
+                meta = load_yaml(meta_path)
+            except (yaml.YAMLError, ValueError):
+                self.error(path, f"cannot read episode {slug}")
+                continue
+            if meta.get("status") not in PUBLIC_STATUSES:
+                self.error(path, f"{slug} is not published")
 
     def finish(self) -> int:
         for w in self.warnings:
